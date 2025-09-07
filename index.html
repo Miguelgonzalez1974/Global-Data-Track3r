@@ -1,0 +1,3606 @@
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Global Data Track3r</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+<style>
+  /* --- ESTILOS (sin cambios) --- */
+  .chart-box { 
+    width: 100%;
+    max-width: 400px;
+    height: 300px;
+    margin: 0 auto;
+  }
+  @media (max-width: 768px) { 
+    .chart-box { 
+      width: 90vw;
+      height: 90vw;
+      max-height: 300px;
+    } 
+  }
+  .tab-btn { 
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+    font-weight: 600;
+  }
+  .tab-btn.active { 
+    background-color: #4f46e5;
+    color: white;
+  }
+  .tab-btn:not(.active) { 
+    background-color: #e5e7eb;
+    color: #374151;
+  }
+  .dark .tab-btn:not(.active) {
+    background-color: #374151;
+    color: #e5e7eb;
+  }
+  .movement-tag {
+    display: inline-block;
+    background-color: #e0e7ff;
+    color: #4f46e5;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    margin: 0.1rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dark .movement-tag {
+    background-color: #3730a3;
+    color: #e0e7ff;
+  }
+  .movement-tag:hover {
+    background-color: #c7d2fe;
+    transform: translateY(-1px);
+  }
+  .dark .movement-tag:hover {
+    background-color: #4f46e5;
+  }
+  .wod-example {
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .wod-example:hover {
+    border-left-color: #4f46e5;
+    background-color: #f8fafc;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  .dark .wod-example:hover {
+    background-color: #1e1e2d;
+    border-left-color: #818cf8;
+  }
+  .category-badge {
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 1rem;
+    font-weight: 500;
+  }
+  .loading-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(0,0,0,0.1);
+    border-radius: 50%;
+    border-top-color: #4f46e5;
+    animation: spin 1s ease-in-out infinite;
+  }
+  .dark .loading-spinner {
+    border-top-color: #818cf8;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .rpe-icon {
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .rpe-icon.active {
+    transform: scale(1.2);
+  }
+  .lift-round {
+    transition: all 0.2s;
+  }
+  .lift-round:hover {
+    background-color: #f0fdf4;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .dark .lift-round:hover {
+    background-color: #042f2e;
+  }
+  .rm-chart-container {
+    height: 200px;
+    margin-top: 1rem;
+  }
+  .rm-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+  }
+  .rm-table th, .rm-table td {
+    padding: 0.5rem;
+    text-align: center;
+    border: 1px solid #e5e7eb;
+  }
+  .dark .rm-table th,
+  .dark .rm-table td {
+    border-color: #4b5563;
+  }
+  .rm-table th {
+    background-color: #f3f4f6;
+    font-weight: 600;
+  }
+  .dark .rm-table th {
+    background-color: #374151;
+  }
+  .rm-table tr:nth-child(even) {
+    background-color: #f9fafb;
+  }
+  .dark .rm-table tr:nth-child(even) {
+    background-color: #1f2937;
+  }
+  .unique-moves-container {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .dark .unique-moves-container {
+    border-color: #4b5563;
+  }
+  .unique-move-tag {
+    display: inline-block;
+    background-color: #e0e7ff;
+    color: #4f46e5;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    margin: 0.2rem;
+    font-size: 0.8rem;
+  }
+  .dark .unique-move-tag {
+    background-color: #3730a3;
+    color: #e0e7ff;
+  }
+  .dark-mode-toggle {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background-color: #4f46e5;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    z-index: 50;
+    transition: all 0.3s ease;
+  }
+  .dark-mode-toggle:hover {
+    transform: scale(1.1);
+  }
+  .dark .dark-mode-toggle {
+    background-color: #f59e0b;
+    color: #1f2937;
+  }
+  .planning-item {
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 0.5rem;
+    border-left-width: 4px;
+    border-left-color: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .dark .planning-item {
+    border-color: #4b5563;
+    border-left-color: transparent;
+  }
+  .planning-item:hover {
+    background-color: #f3f4f6;
+  }
+  .dark .planning-item:hover {
+    background-color: #374151;
+  }
+  .planning-item.active {
+    background-color: #e0e7ff;
+    border-color: #4f46e5;
+    font-weight: 600;
+  }
+  .dark .planning-item.active {
+    background-color: #3730a3;
+    border-color: #818cf8;
+  }
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    transition: opacity 0.3s ease;
+  }
+  .modal-content {
+    background-color: white;
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    width: 90%;
+    max-width: 500px;
+    transform: scale(0.95);
+    transition: transform 0.3s ease;
+  }
+  .dark .modal-content {
+    background-color: #1f2937;
+  }
+  .modal-overlay:not(.hidden) .modal-content {
+      transform: scale(1);
+  }
+  .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+  }
+  .calendar-day {
+      position: relative;
+      aspect-ratio: 1/1;
+      padding: 4px;
+      border: 1px solid #e5e7eb;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+  }
+  .dark .calendar-day {
+      border-color: #374151;
+  }
+  .calendar-day.other-month {
+      background-color: #f9fafb;
+      color: #9ca3af;
+  }
+  .dark .calendar-day.other-month {
+      background-color: #1f2937;
+  }
+  .calendar-day.today {
+      border-color: #4f46e5;
+      font-weight: bold;
+  }
+  .workout-indicators-container {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    right: 0;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .daily-workout-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 8px;
+    background-color: #9ca3af; /* gray-400 */
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .dark .daily-workout-indicator {
+    background-color: #6b7280; /* gray-500 */
+  }
+  .weekly-view-day {
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      min-height: 150px;
+  }
+  .dark .weekly-view-day {
+    border-color: #374151;
+  }
+  .progress-bar-container {
+    width: 100%;
+    background-color: #e5e7eb;
+    border-radius: 1rem;
+    height: 6px;
+  }
+  .dark .progress-bar-container { background-color: #374151; }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 1rem;
+    transition: width 0.5s ease-in-out;
+  }
+  .quick-stat-badge {
+    font-size: 0.7rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 1rem;
+    background-color: #e0e7ff;
+    color: #3730a3;
+  }
+  .dark .quick-stat-badge {
+    background-color: #3730a3;
+    color: #e0e7ff;
+  }
+  .daily-card-badge {
+      font-size: 0.65rem;
+      font-weight: 500;
+      flex-shrink: 0;
+  }
+  .conditioning-card { transition: background-color: 0.3s; }
+  .conditioning-card[data-rpe-level="1"] { background-color: #f0fdf4 !important; }
+  .dark .conditioning-card[data-rpe-level="1"] { background-color: #064e3b !important; }
+  .conditioning-card[data-rpe-level="2"] { background-color: #eff6ff !important; }
+  .dark .conditioning-card[data-rpe-level="2"] { background-color: #1e40af !important; }
+  .conditioning-card[data-rpe-level="3"] { background-color: #fefce8 !important; }
+  .dark .conditioning-card[data-rpe-level="3"] { background-color: #713f12 !important; }
+  .conditioning-card[data-rpe-level="4"] { background-color: #fff7ed !important; }
+  .dark .conditioning-card[data-rpe-level="4"] { background-color: #9a3412 !important; }
+  .conditioning-card[data-rpe-level="5"] { background-color: #fef2f2 !important; }
+  .dark .conditioning-card[data-rpe-level="5"] { background-color: #991b1b !important; }
+  .color-swatch {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+  }
+  
+  .timeline-container {
+    overflow-x: auto;
+    padding: 1rem;
+    background-color: #f9fafb;
+    border-radius: 0.5rem;
+  }
+  .dark .timeline-container {
+      background-color: #1f2937;
+  }
+  .timeline-grid {
+      display: grid;
+      min-width: 1200px;
+      grid-auto-rows: 40px;
+      gap: 0.5rem 0;
+  }
+  .timeline-header {
+      display: grid;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #e5e7eb;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      align-items: center;
+  }
+  .dark .timeline-header { border-color: #4b5563; }
+  .timeline-bar {
+      position: relative;
+      height: 100%;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      padding: 0 0.75rem;
+      color: white;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      overflow: visible; 
+  }
+  .timeline-bar:hover {
+      z-index: 10;
+      transform: scaleY(1.05);
+  }
+  .meso-bar {
+      height: 28px;
+      font-size: 0.75rem;
+      align-self: center;
+  }
+  .timeline-bar-name {
+    white-space: nowrap;
+    min-width: 0;
+    margin-left: 0.5rem;
+    text-shadow: 0 0 5px rgba(0,0,0,0.5);
+  }
+  .timeline-bar .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background-color: inherit;
+      filter: brightness(125%);
+      border-radius: 0.5rem;
+      transition: width 0.5s ease-in-out;
+  }
+  .planning-view-btn.active {
+      background-color: #4f46e5 !important;
+      color: white !important;
+  }
+  .planning-view-btn {
+      background-color: #e5e7eb;
+      color: #374151;
+  }
+  .dark .planning-view-btn {
+      background-color: #374151;
+      color: #e5e7eb;
+  }
+  .weekly-dashboard-card {
+    background-color: #f9fafb;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid #e5e7eb;
+  }
+  .dark .weekly-dashboard-card {
+    background-color: #1f2937;
+    border-color: #374151;
+  }
+  .weekly-dashboard-header {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  .dark .weekly-dashboard-header {
+    border-color: #374151;
+  }
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+  }
+  .day-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dark .day-card {
+    border-color: #4b5563;
+  }
+  .day-card:hover {
+    background-color: #f3f4f6;
+    border-color: #4f46e5;
+  }
+  .dark .day-card:hover {
+    background-color: #374151;
+    border-color: #818cf8;
+  }
+  .day-card.disabled {
+    background-color: #fdfdfe;
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .dark .day-card.disabled {
+    background-color: #2a2a3e;
+  }
+  .day-card-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    color: #6b7280;
+  }
+  .dark .day-card-header {
+    color: #9ca3af;
+  }
+  .day-card-content {
+    flex-grow: 1;
+    margin-top: 0.25rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .stimulus-tag {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #d1d5db;
+    background-color: #f9fafb;
+    color: #374151;
+  }
+  .dark .stimulus-tag {
+    border-color: #4b5563;
+    background-color: #374151;
+    color: #d1d5db;
+  }
+  .stimulus-tag.active {
+    background-color: #4f46e5;
+    color: white;
+    border-color: #4f46e5;
+  }
+  .dark .stimulus-tag.active {
+    background-color: #6366f1;
+    border-color: #6366f1;
+  }
+  .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background-color: #e5e7eb;
+      color: #374151;
+      padding: 0.15rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+  }
+  .dark .stat-badge {
+      background-color: #374151;
+      color: #e5e7eb;
+  }
+  .comparison-change {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .positive-change {
+    color: #16a34a; 
+  }
+  .dark .positive-change {
+    color: #4ade80; 
+  }
+  .negative-change {
+    color: #dc2626; 
+  }
+  .dark .negative-change {
+    color: #f87171; 
+  }
+  .pr-card {
+    background-color: #fff;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+    border: 1px solid #e5e7eb;
+  }
+  .dark .pr-card {
+    background-color: #1f2937;
+    border-color: #374151;
+  }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-200">
+<button id="darkModeToggle" class="dark-mode-toggle">
+    <i id="darkModeIcon" class="fas fa-moon"></i>
+</button>
+
+<div id="authOverlay" class="modal-overlay hidden">
+    <div class="modal-content max-w-sm">
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">Global Data Track3r</h2>
+            <p id="authTitle" class="text-gray-600 dark:text-gray-300">Inicia sesión para continuar</p>
+        </div>
+        
+        <form id="loginForm" class="">
+            <div class="mb-4">
+                <label for="loginEmail" class="block text-sm font-medium mb-1">Email</label>
+                <input id="loginEmail" type="email" class="border p-2 rounded w-full dark:bg-gray-700" required>
+            </div>
+            <div class="mb-4">
+                <label for="loginPassword" class="block text-sm font-medium mb-1">Contraseña</label>
+                <input id="loginPassword" type="password" class="border p-2 rounded w-full dark:bg-gray-700" required>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 text-white p-2 rounded-lg font-semibold hover:bg-indigo-700">Iniciar Sesión</button>
+        </form>
+
+        <form id="registerForm" class="hidden">
+            <div class="mb-4">
+                <label for="registerEmail" class="block text-sm font-medium mb-1">Email</label>
+                <input id="registerEmail" type="email" class="border p-2 rounded w-full dark:bg-gray-700" required>
+            </div>
+            <div class="mb-4">
+                <label for="registerPassword" class="block text-sm font-medium mb-1">Contraseña (mín. 6 caracteres)</label>
+                <input id="registerPassword" type="password" class="border p-2 rounded w-full dark:bg-gray-700" required>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 text-white p-2 rounded-lg font-semibold hover:bg-blue-700">Crear Cuenta</button>
+        </form>
+        
+        <p id="authError" class="text-red-500 text-sm text-center mt-4 h-4"></p>
+        
+        <div class="text-center mt-4">
+            <a href="#" id="toggleAuth" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">¿No tienes cuenta? Regístrate</a>
+        </div>
+    </div>
+</div>
+
+
+<main id="mainContent" class="hidden max-w-7xl mx-auto p-4 sm:p-6">
+    <nav class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-6 sm:mb-8 bg-white dark:bg-gray-800 p-3 rounded-xl shadow-sm">
+        <button class="tab-btn active" id="tabPlanning"><i class="fas fa-calendar-alt mr-2"></i>Planificación</button>
+        <button class="tab-btn" id="tabInput"><i class="fas fa-edit mr-2"></i>Registro</button>
+        <button class="tab-btn" id="tabHistoric"><i class="fas fa-history mr-2"></i>Histórico</button>
+        <button class="tab-btn" id="tabProgress"><i class="fas fa-chart-line mr-2"></i>Progreso</button>
+        <button class="tab-btn" id="tabStats"><i class="fas fa-chart-pie mr-2"></i>Estadísticas</button>
+        <button class="tab-btn" id="tabRM"><i class="fas fa-weight-hanging mr-2"></i>RM</button>
+        <button class="tab-btn" id="tabPR"><i class="fas fa-trophy mr-2"></i>PRs</button>
+        <button class="tab-btn" id="tabWODMov"><i class="fas fa-running mr-2"></i>WOD Movs</button>
+        <button class="ml-auto bg-red-500 text-white px-3 py-1 rounded-lg text-sm" id="logoutBtn"><i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión</button>
+    </nav>
+    
+    <section id="dashPlanning" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-calendar-alt mr-3 text-indigo-600 dark:text-indigo-400"></i>Planificación de Ciclos
+        </h2>
+
+        <div id="planningVisuals" class="mb-8 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+                 <h3 id="planningVisualsTitle" class="text-xl font-bold text-center dark:text-white mb-4 sm:mb-0">Vista de Planificación</h3>
+                <div class="flex gap-2 bg-gray-200 dark:bg-gray-600 p-1 rounded-lg">
+                    <button id="viewTimelineBtn" class="planning-view-btn tab-btn active">Cronograma</button>
+                    <button id="viewMonthBtn" class="planning-view-btn tab-btn">Mes</button>
+                    <button id="viewWeekBtn" class="planning-view-btn tab-btn">Semana</button>
+                </div>
+            </div>
+
+             <div id="planningPlaceholder" class="text-center py-12 hidden">
+                <i class="fas fa-layer-group text-4xl text-gray-400 dark:text-gray-500 mb-3"></i>
+                <p class="font-semibold text-gray-600 dark:text-gray-300">Aún no hay macrociclos creados</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Crea tu primer macrociclo para empezar a planificar.</p>
+            </div>
+
+            <div id="timelineView"></div>
+            
+            <div id="calendarView" class="hidden">
+                 <div class="flex items-center justify-center gap-4 mb-4">
+                    <button id="prevCal" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition"><i class="fas fa-chevron-left"></i></button>
+                    <h3 id="calendarTitle" class="text-xl font-bold text-center dark:text-white w-48"></h3>
+                    <button id="nextCal" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div id="calendarBody"></div>
+            </div>
+        </div>
+
+        <details class="group open">
+            <summary class="text-xl font-bold mb-4 list-none cursor-pointer flex items-center justify-between p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                <span><i class="fas fa-cogs mr-3 text-gray-500"></i>Gestión de Ciclos</span>
+                <i class="fas fa-chevron-down group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_2fr] gap-6 pt-4 border-t dark:border-gray-700">
+                <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 dark:text-white">1. Planes y Macrociclos 🗓️</h3>
+                    <div id="macrocycleList" class="space-y-2 mb-4 h-96 overflow-y-auto"></div>
+                    <button id="addMacroBtn" class="w-full bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700">
+                        <i class="fas fa-plus mr-2"></i>Nuevo Macrociclo
+                    </button>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 dark:text-white">2. Mesociclos 🎯</h3>
+                    <div id="mesocycleList" class="space-y-2 mb-4 h-96 overflow-y-auto"></div>
+                    <button id="addMesoBtn" class="w-full bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-plus mr-2"></i>Nuevo Mesociclo
+                    </button>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-3 dark:text-white">3. Vista de la Semana / Sesiones ✍️</h3>
+                    <div id="microcycleList" class="h-96 overflow-y-auto pr-2"></div>
+                </div>
+            </div>
+        </details>
+    </section>
+
+    <section id="dashInput" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 id="formTitle" class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-edit mr-3 text-indigo-600 dark:text-indigo-400"></i>Registrar Sesión
+        </h2>
+        
+        <div id="conditioningCard" class="conditioning-card mb-6 p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-700">
+            <h3 class="font-semibold text-indigo-700 dark:text-indigo-300 mb-2 text-lg flex items-center">
+                <i class="fas fa-wind mr-2"></i>A) Conditioning
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha:</label>
+                    <input id="condDate" type="date" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white"/>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Asignar a Microciclo:</label>
+                    <select id="microcycleSelect" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-colors"></select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo:</label>
+                    <div class="flex gap-2">
+                        <select id="condType" class="border p-2 rounded flex-1 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></select>
+                        <button id="addCondType" class="bg-blue-600 dark:bg-blue-700 text-white px-3 rounded hover:bg-blue-700 dark:hover:bg-blue-800 flex items-center">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+                 <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Resultado:</label>
+                    <input id="condResult" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Ej: 12:45"/>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">WOD:</label>
+                <textarea id="condWOD" rows="3" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Ej: 21-15-9 Fran"></textarea>
+                <div id="wodKeywordsContainer" class="mt-2 flex flex-wrap gap-2"></div>
+            </div>
+            
+            <div class="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-700">
+                <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Análisis Rápido (Opcional)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Reps Totales (aprox.)</label>
+                        <input id="condTotalReps" type="number" class="border p-2 rounded w-full text-sm dark:bg-gray-700 dark:border-gray-600" placeholder="Ej: 90">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Carga Principal (kg)</label>
+                        <input id="condMainLoad" type="number" step="0.5" class="border p-2 rounded w-full text-sm dark:bg-gray-700 dark:border-gray-600" placeholder="Ej: 43">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">Etiquetas de Estímulo</label>
+                    <div id="stimulusTagsContainer" class="flex flex-wrap gap-2">
+                        <span class="stimulus-tag">Sprint</span>
+                        <span class="stimulus-tag">Grind</span>
+                        <span class="stimulus-tag">Heavy</span>
+                        <span class="stimulus-tag">Chipper</span>
+                        <span class="stimulus-tag">Skill</span>
+                        <span class="stimulus-tag">Gymnastic</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-700">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">RPE (Opcional):</label>
+                <div id="rpeIcons" class="flex space-x-2 text-3xl">
+                    <i data-val="1" class="fas fa-face-smile rpe-icon text-gray-300 hover:text-green-400" title="RPE 1: Muy fácil"></i>
+                    <i data-val="2" class="fas fa-face-smile-beam rpe-icon text-gray-300 hover:text-blue-400" title="RPE 2: Fácil"></i>
+                    <i data-val="3" class="fas fa-face-meh rpe-icon text-gray-300 hover:text-yellow-400" title="RPE 3: Moderado"></i>
+                    <i data-val="4" class="fas fa-face-frown rpe-icon text-gray-300 hover:text-orange-400" title="RPE 4: Difícil"></i>
+                    <i data-val="5" class="fas fa-face-tired rpe-icon text-gray-300 hover:text-red-400" title="RPE 5: Máximo esfuerzo"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mb-6 p-4 rounded-lg bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700">
+            <h3 class="font-semibold text-green-700 dark:text-green-300 mb-2 text-lg flex items-center">
+                <i class="fas fa-dumbbell mr-2"></i>B) Weightlifting
+            </h3>
+            <div id="liftContainer" class="space-y-4"></div>
+            <button id="addLift" class="mt-4 w-full bg-green-600 dark:bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-700 dark:hover:bg-green-800 transition flex items-center justify-center gap-2">
+                <i class="fas fa-plus"></i>Añadir Movimiento
+            </button>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row gap-4">
+            <button id="saveBtn" class="w-full bg-indigo-600 dark:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold hover:bg-indigo-700 dark:hover:bg-indigo-800 transition flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i>Guardar Sesión
+            </button>
+            <button id="cancelBtn" class="w-full bg-gray-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-600 transition hidden flex items-center justify-center gap-2">
+                <i class="fas fa-times"></i>Cancelar
+            </button>
+        </div>
+    </section>
+
+    <section id="dashHistoric" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-history mr-3 text-indigo-600 dark:text-indigo-400"></i>Histórico de Sesiones
+        </h2>
+        <div id="historicContainer" class="space-y-4"></div>
+    </section>
+
+    <section id="dashProgress" class="hidden bg-transparent rounded-xl p-0">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-6 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-chart-line mr-3 text-indigo-600 dark:text-indigo-400"></i>Progreso General
+        </h2>
+        
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600 mb-6">
+            <label for="progressAnalysisFilter" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Filtrar por Ciclo:</label>
+            <select id="progressAnalysisFilter" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white"></select>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="space-y-8">
+                <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600">
+                    <h3 class="font-bold text-lg text-center mb-4 dark:text-white">Registrar Peso Corporal</h3>
+                    <div class="flex flex-col sm:flex-row items-end gap-4">
+                        <div class="w-full">
+                            <label for="bwDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha</label>
+                            <input id="bwDate" type="date" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div class="w-full">
+                            <label for="bwInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Peso (kg)</label>
+                            <input id="bwInput" type="number" step="0.1" placeholder="Ej: 85.5" class="border p-2 rounded w-full dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div class="w-full sm:w-auto flex-shrink-0">
+                            <button id="saveBwBtn" class="w-full bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 transition">
+                                <i class="fas fa-save mr-1"></i> Guardar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600">
+                    <h3 class="font-bold text-center mb-4 dark:text-white">Evolución del RPE</h3>
+                    <div class="chart-box"><canvas id="chartRPE"></canvas></div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600">
+                    <h3 class="font-bold text-center mb-4 dark:text-white">Movimientos más frecuentes</h3>
+                    <div class="chart-box"><canvas id="chartMov"></canvas></div>
+                </div>
+                 <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600">
+                    <h3 class="font-bold text-center mb-4 dark:text-white">Volumen semanal (kg)</h3>
+                    <div class="chart-box"><canvas id="chartWeek"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow border dark:border-gray-600 space-y-4">
+                <h3 class="font-bold text-lg text-center dark:text-white">Evolución del Peso Corporal</h3>
+                <div class="w-full h-64"><canvas id="chartBodyWeight"></canvas></div>
+                <div>
+                    <h4 class="font-bold text-center mt-4 dark:text-white">Historial de Peso</h4>
+                    <div id="bodyWeightHistory" class="mt-2 space-y-2 max-h-96 overflow-y-auto pr-2">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dashStats" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-chart-pie mr-3 text-indigo-600 dark:text-indigo-400"></i>Estadísticas
+        </h2>
+        <div class="flex flex-wrap gap-4 mb-4 items-center bg-gray-50 dark:bg-gray-700 p-3 rounded-lg">
+            <div class="flex-grow">
+                <label for="statsAnalysisFilter" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Analizar Ciclo:</label>
+                <select id="statsAnalysisFilter" class="border p-2 rounded w-full dark:bg-gray-600 dark:border-gray-500 dark:text-white"></select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-sm font-medium dark:text-gray-300">Desde:</label>
+                <input id="statsFrom" type="date" class="border p-2 rounded text-sm dark:bg-gray-600 dark:border-gray-500 dark:text-white"/>
+            </div>
+            <div class="flex items-center gap-2">
+                <label class="text-sm font-medium dark:text-gray-300">Hasta:</label>
+                <input id="statsTo" type="date" class="border p-2 rounded text-sm dark:bg-gray-600 dark:border-gray-500 dark:text-white"/>
+            </div>
+            <button id="applyStats" class="bg-indigo-600 dark:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                <i class="fas fa-filter"></i>Filtrar
+            </button>
+            <button id="exportStats" class="bg-green-600 dark:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                <i class="fas fa-download"></i>Exportar
+            </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="p-4 bg-white dark:bg-gray-700 rounded-lg shadow border dark:border-gray-600 text-center"><strong class="dark:text-white">Total Sesiones</strong><p id="statTotal" class="text-3xl font-bold dark:text-white">0</p></div>
+            <div class="p-4 bg-white dark:bg-gray-700 rounded-lg shadow border dark:border-gray-600 text-center"><strong class="dark:text-white">RPE Promedio</strong><p id="statAvgRPE" class="text-3xl font-bold dark:text-white">0</p></div>
+            <div class="p-4 bg-white dark:bg-gray-700 rounded-lg shadow border dark:border-gray-600 text-center"><strong class="dark:text-white">Volumen Total</strong><p id="statTotalVol" class="text-3xl font-bold dark:text-white">0 kg</p></div>
+            <div class="p-4 bg-white dark:bg-gray-700 rounded-lg shadow border dark:border-gray-600 text-center">
+                <strong class="dark:text-white">Movimientos Únicos</strong>
+                <p id="statUniqueWL" class="text-3xl font-bold dark:text-white">0</p>
+                <div id="uniqueMovesList" class="unique-moves-container hidden"></div>
+                <button id="toggleMovesBtn" class="mt-2 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300">Mostrar lista</button>
+            </div>
+            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border dark:border-gray-600">
+                <h3 class="font-bold text-center mb-4 dark:text-white">Top 3 Mov. (Volumen)</h3>
+                <div class="chart-box">
+                    <canvas id="chartStatTopMov"></canvas>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border dark:border-gray-600">
+                <h3 class="font-bold text-center mb-4 dark:text-white">WOD vs Fuerza</h3>
+                <div class="chart-box">
+                    <canvas id="chartStatType"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8 bg-gray-50 dark:bg-gray-700/50 p-4 sm:p-6 rounded-lg">
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+                 <h3 class="text-xl font-bold text-center dark:text-white mb-4 sm:mb-0">Análisis Comparativo</h3>
+                <div class="flex gap-2 bg-gray-200 dark:bg-gray-600 p-1 rounded-lg">
+                    <button id="btnCompareWeek" class="tab-btn active">Semanal</button>
+                    <button id="btnCompareMonth" class="tab-btn">Mensual</button>
+                </div>
+            </div>
+            <div id="comparativeStatsContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                </div>
+        </div>
+    </section>
+
+    <section id="dashRM" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-weight-hanging mr-3 text-indigo-600 dark:text-indigo-400"></i>RM por Movimiento
+        </h2>
+        <div id="rmContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-6"></div>
+    </section>
+
+    <section id="dashPR" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-6 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-trophy mr-3 text-yellow-500"></i>Récords Personales (PRs)
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div>
+                <h3 class="font-bold text-xl mb-4 text-gray-700 dark:text-gray-300">🏋️ Récords de Levantamientos</h3>
+                <div id="prLiftsContainer" class="space-y-4"></div>
+            </div>
+            <div>
+                <h3 class="font-bold text-xl mb-4 text-gray-700 dark:text-gray-300">⚡ Récords de WODs de Referencia</h3>
+                <div id="prWODsContainer" class="space-y-4"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dashWODMov" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+            <i class="fas fa-running mr-3 text-indigo-600 dark:text-indigo-400"></i>Análisis de Movimientos WOD
+        </h2>
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+            <div>
+                <h3 class="font-semibold dark:text-white">Filtros de Fecha</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Selecciona el rango para analizar</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium dark:text-gray-300">Desde:</label>
+                    <input id="wodFrom" type="date" class="border p-2 rounded text-sm w-full dark:bg-gray-600 dark:border-gray-500 dark:text-white">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium dark:text-gray-300">Hasta:</label>
+                    <input id="wodTo" type="date" class="border p-2 rounded text-sm w-full dark:bg-gray-600 dark:border-gray-500 dark:text-white">
+                </div>
+                <button id="applyWODFilter" class="bg-indigo-600 dark:bg-indigo-700 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 dark:hover:bg-indigo-800 transition flex items-center justify-center gap-2">
+                    <span id="filterText">Aplicar</span>
+                    <span id="filterSpinner" class="loading-spinner hidden"></span>
+                </button>
+                <button id="exportData" class="bg-green-600 dark:bg-green-700 text-white px-4 py-2 rounded-lg hover:bg-green-700 dark:hover:bg-green-800 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-download"></i>
+                    <span>Exportar</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="statsOverview" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+            <div class="bg-indigo-50 dark:bg-indigo-900 p-4 rounded-lg border border-indigo-100 dark:border-indigo-700">
+                <p class="text-sm text-indigo-700 dark:text-indigo-300 font-medium">WODs Analizados</p>
+                <p id="statWODs" class="text-2xl font-bold dark:text-white">0</p>
+            </div>
+            <div class="bg-purple-50 dark:bg-purple-900 p-4 rounded-lg border border-purple-100 dark:border-purple-700">
+                <p class="text-sm text-purple-700 dark:text-purple-300 font-medium">Movimientos Únicos</p>
+                <p id="statMovements" class="text-2xl font-bold dark:text-white">0</p>
+            </div>
+            <div class="bg-blue-50 dark:bg-blue-900 p-4 rounded-lg border border-blue-100 dark:border-blue-700">
+                <p class="text-sm text-blue-700 dark:text-blue-300 font-medium">Categorías</p>
+                <p id="statCategories" class="text-2xl font-bold dark:text-white">0</p>
+            </div>
+            <div class="bg-green-50 dark:bg-green-900 p-4 rounded-lg border border-green-100 dark:border-green-700">
+                <p class="text-sm text-green-700 dark:text-green-300 font-medium">Frecuencia Total</p>
+                <p id="statFrequency" class="text-2xl font-bold dark:text-white">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600">
+                <h3 class="font-bold text-center mb-4 dark:text-white">Top 5 Movimientos (Frec.)</h3>
+                <div class="chart-box">
+                    <canvas id="chartTopWODMov"></canvas>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600">
+                <h3 class="font-bold text-center mb-4 dark:text-white">Distribución por Categorías</h3>
+                <div class="chart-box">
+                    <canvas id="chartCategoryDist"></canvas>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600">
+                <h3 class="font-bold text-center mb-4 dark:text-white">Distribución de Estímulo</h3>
+                <div class="chart-box">
+                    <canvas id="chartStimulusDist"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600 mb-8">
+            <h3 class="font-bold text-center mb-4 dark:text-white">Tendencia de Carga Principal (kg) en WODs</h3>
+            <div class="w-full h-64">
+                <canvas id="chartLoadTrend"></canvas>
+            </div>
+        </div>
+        
+        <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600 mb-8">
+            <h3 class="font-bold mb-4 dark:text-white">Análisis por Movimiento Específico</h3>
+            <div class="flex flex-col sm:flex-row gap-4 items-center mb-4">
+                <label for="movementAnalysisSelect" class="font-semibold dark:text-gray-300">Selecciona un movimiento:</label>
+                <select id="movementAnalysisSelect" class="border p-2 rounded w-full sm:w-64 dark:bg-gray-600 dark:border-gray-500"></select>
+            </div>
+            <div id="specificMovementAnalysisContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 hidden">
+                <div class="md:col-span-2 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                    <h4 id="volumeAnalysisTitle" class="font-bold text-center text-sm mb-2 dark:text-white"></h4>
+                    <div class="w-full h-64">
+                        <canvas id="chartVolumeAnalysis"></canvas>
+                    </div>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg flex flex-col items-center justify-center text-center">
+                    <h4 class="font-bold text-sm mb-2 dark:text-white">RPE Promedio</h4>
+                    <p id="rpeAnalysisResult" class="text-4xl font-bold text-indigo-600 dark:text-indigo-400">--</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">en WODs que contienen este movimiento</p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="mb-8">
+            <h3 class="font-bold mb-4 dark:text-white">Combinaciones Frecuentes</h3>
+            <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                <ul class="nav nav-tabs flex flex-col sm:flex-row border-b border-gray-200 dark:border-gray-600 mb-4">
+                    <li class="mr-2">
+                        <a id="tabPairs" class="tab-btn active inline-block py-2 px-4 font-medium" href="#">Pares (2 movimientos)</a>
+                    </li>
+                    <li class="mr-2">
+                        <a id="tabTriples" class="tab-btn inline-block py-2 px-4 font-medium" href="#">Triples (3 movimientos)</a>
+                    </li>
+                </ul>
+                <div id="combinationsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-700 p-4 rounded-lg border dark:border-gray-600">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold dark:text-white">WODs Recientes</h3>
+                <div id="wodFilterInfo" class="text-sm text-gray-500 dark:text-gray-400"></div>
+            </div>
+            <div id="wodExamples" class="space-y-4"></div>
+            <div id="wodPagination" class="flex justify-center mt-6 gap-2">
+                <button id="prevPage" class="bg-gray-200 dark:bg-gray-600 px-3 py-1 rounded disabled:opacity-50">&lt;</button>
+                <span id="pageInfo" class="px-4 py-1 dark:text-white">1/1</span>
+                <button id="nextPage" class="bg-gray-200 dark:bg-gray-600 px-3 py-1 rounded disabled:opacity-50">&gt;</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="cycleModal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
+        <form id="cycleForm">
+            <input type="hidden" id="cycleId">
+            <input type="hidden" id="cycleType">
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-1">Nombre:</label>
+                <input id="cycleName" type="text" class="border p-2 rounded w-full dark:bg-gray-700" required>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Fecha Inicio:</label>
+                    <input id="cycleStartDate" type="date" class="border p-2 rounded w-full dark:bg-gray-700" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Fecha Fin:</label>
+                    <input id="cycleEndDate" type="date" class="border p-2 rounded w-full dark:bg-gray-700" required>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label id="cycleGoalLabel" class="block text-sm font-medium mb-1">Objetivo:</label>
+                <textarea id="cycleGoal" rows="3" class="border p-2 rounded w-full dark:bg-gray-700"></textarea>
+            </div>
+            <div id="mesoSpecificInputs" class="hidden mb-4">
+                <label class="block text-sm font-medium mb-1">Días de entreno por semana:</label>
+                <input id="trainingDaysPerWeek" type="number" min="1" max="7" class="border p-2 rounded w-full dark:bg-gray-700" placeholder="Ej: 5">
+            </div>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="cancelModalBtn" class="bg-gray-500 text-white px-4 py-2 rounded-lg">Cancelar</button>
+                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-lg">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="workoutDetailModal" class="modal-overlay hidden">
+    <div id="workoutDetailContent" class="modal-content">
+        </div>
+</div>
+
+<div id="percentageModal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <h3 id="percentageModalTitle" class="text-xl font-bold mb-4">Calcular Porcentaje</h3>
+        <p class="text-sm mb-2">1RM Actual: <strong id="percentageModalRM">-- kg</strong></p>
+        <div class="flex items-center gap-2">
+            <input id="percentageInput" type="number" class="border p-2 rounded w-full dark:bg-gray-700" placeholder="Introduce % (ej. 85)">
+            <button id="calculatePercentageBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-lg">Calcular</button>
+        </div>
+        <p class="mt-4 text-center text-2xl font-bold" id="percentageResult"></p>
+        <div class="flex justify-end mt-4">
+            <button id="closePercentageModalBtn" class="bg-gray-500 text-white px-4 py-2 rounded-lg">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// --- NUEVO: CONEXIÓN Y LÓGICA DE FIREBASE ---
+
+const firebaseConfig = {
+    // PEGA AQUÍ EL OBJETO firebaseConfig QUE COPIASTE DE TU PROYECTO
+    apiKey: "AIzaSyCao2jO72p6i8aI8F8IWkPVa7GKqIc6UQE",
+  authDomain: "global-data-track3r.firebaseapp.com",
+  projectId: "global-data-track3r",
+  storageBucket: "global-data-track3r.firebasestorage.app",
+  messagingSenderId: "345248599206",
+  appId: "1:345248599206:web:a5112f7e7e3253e1637867"
+};
+
+// Inicializar Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// --- LÓGICA DE AUTENTICACIÓN ---
+const authOverlay = document.getElementById('authOverlay');
+const mainContent = document.getElementById('mainContent');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const toggleAuthLink = document.getElementById('toggleAuth');
+const authTitle = document.getElementById('authTitle');
+const authError = document.getElementById('authError');
+const logoutBtn = document.getElementById('logoutBtn');
+
+auth.onAuthStateChanged(user => {
+    if (user) {
+        authOverlay.classList.add('hidden');
+        mainContent.classList.remove('hidden');
+        initializeAppLogic(user); 
+    } else {
+        authOverlay.classList.remove('hidden');
+        mainContent.classList.add('hidden');
+    }
+});
+
+toggleAuthLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    loginForm.classList.toggle('hidden');
+    registerForm.classList.toggle('hidden');
+    const isLogin = !loginForm.classList.contains('hidden');
+    authTitle.textContent = isLogin ? 'Inicia sesión para continuar' : 'Crea una cuenta para empezar';
+    toggleAuthLink.textContent = isLogin ? '¿No tienes cuenta? Regístrate' : '¿Ya tienes cuenta? Inicia sesión';
+    authError.textContent = '';
+});
+
+registerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('registerEmail').value;
+    const password = document.getElementById('registerPassword').value;
+    authError.textContent = '';
+    auth.createUserWithEmailAndPassword(email, password)
+        .catch(error => {
+            authError.textContent = 'Error: ' + error.message;
+        });
+});
+
+loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    authError.textContent = '';
+    auth.signInWithEmailAndPassword(email, password)
+        .catch(error => {
+            authError.textContent = 'Email o contraseña incorrectos.';
+        });
+});
+
+logoutBtn.addEventListener('click', () => {
+    auth.signOut();
+});
+
+// --- INICIO DE LA LÓGICA PRINCIPAL DE LA APLICACIÓN ---
+async function initializeAppLogic(user) {
+
+// Global Data Track3r (V902) - Datos 100% en la nube
+// --- DATOS Y CONFIGURACIÓN GLOBAL ---
+let entries = [];
+let cycles = { macrocycles:[], mesocycles:[], microcycles:[] };
+let bodyWeights = [];
+
+let editId = null; 
+let selRPE = null;
+let chartInstances = {};
+let currentPage = 1;
+const itemsPerPage = 5;
+let rmCache = {}; 
+let currentUser = user;
+
+// Variables para la planificación
+let selectedMacroId = null;
+let selectedMesoId = null;
+let selectedPlanningView = 'macro';
+let calendarDate = new Date();
+let currentPlanningView = 'timeline';
+
+const BENCHMARK_WODS = ['Fran', 'Grace', 'Isabel', 'Cindy', 'Murph', 'Diane', 'Elizabeth', 'Karen', 'Chelsea', 'Angie', 'Barbara', 'Mary', 'Helen'];
+const WOD_MOVEMENTS = [
+    { name: 'Pull-up', category: 'Gymnastics' }, { name: 'Push-up', category: 'Gymnastics' }, { name: 'Handstand Push-up', category: 'Gymnastics' }, { name: 'Muscle-up', category: 'Gymnastics' }, { name: 'Toes-to-bar', category: 'Gymnastics' }, { name: 'Bar Muscle-up', category: 'Gymnastics' }, { name: 'Ring Muscle-up', category: 'Gymnastics' }, { name: 'Dip', category: 'Gymnastics' }, { name: 'Handstand Walk', category: 'Gymnastics' }, { name: 'Pistol', category: 'Gymnastics' }, { name: 'Rope Climb', category: 'Gymnastics' },
+    { name: 'Clean', category: 'Weightlifting' }, { name: 'Snatch', category: 'Weightlifting' }, { name: 'Jerk', category: 'Weightlifting' }, { name: 'Thruster', category: 'Weightlifting' }, { name: 'Deadlift', category: 'Weightlifting' }, { name: 'Bench Press', category: 'Weightlifting' }, { name: 'Squat', category: 'Weightlifting' }, { name: 'Shoulder Press', category: 'Weightlifting' }, { name: 'Push Press', category: 'Weightlifting' }, { name: 'Overhead Squat', category: 'Weightlifting' }, { name: 'Front Squat', category: 'Weightlifting' }, { name: 'Sumo Deadlift High Pull', category: 'Weightlifting' },
+    { name: 'Run', category: 'Cardio' }, { name: 'Row', category: 'Cardio' }, { name: 'Bike', category: 'Cardio' }, { name: 'Ski Erg', category: 'Cardio' }, { name: 'Double Under', category: 'Cardio' }, { name: 'Single Under', category: 'Cardio' },
+    { name: 'Burpee', category: 'Bodyweight' }, { name: 'Wall Ball', category: 'Bodyweight' }, { name: 'Air Squat', category: 'Bodyweight' }, { name: 'Lunge', category: 'Bodyweight' }, { name: 'Sit-up', category: 'Bodyweight' }, { name: 'GHD Sit-up', category: 'Bodyweight' }, { name: 'Back Extension', category: 'Bodyweight' }, { name: 'Kettlebell Swing', category: 'Bodyweight' }, { name: 'Box Jump', category: 'Bodyweight' }
+];
+const MESO_COLORS = { blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', yellow: '#eab308', pink: '#ec4899', red: '#ef4444', indigo: '#6366f1', teal: '#14b8a6'};
+const MESO_COLOR_NAMES = Object.keys(MESO_COLORS);
+
+
+// --- NUEVO: LÓGICA DE DATOS CON FIRESTORE ---
+
+async function loadEntriesFromFirestore() {
+    const snapshot = await db.collection('workouts').where('userId', '==', currentUser.uid).orderBy('cond.date', 'desc').get();
+    entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+
+async function loadCyclesFromFirestore() {
+    const docRef = db.collection('user_data').doc(currentUser.uid);
+    const doc = await docRef.get();
+    if (doc.exists && doc.data().cycles) {
+        cycles = doc.data().cycles;
+    } else {
+        cycles = { macrocycles:[], mesocycles:[], microcycles:[] };
+    }
+}
+
+async function loadBodyWeightsFromFirestore() {
+    const snapshot = await db.collection('bodyweights').where('userId', '==', currentUser.uid).orderBy('date', 'desc').get();
+    bodyWeights = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+
+async function saveCycles() {
+    try {
+        await db.collection('user_data').doc(currentUser.uid).set({ cycles }, { merge: true });
+        console.log("Ciclos guardados en Firestore");
+    } catch(error) {
+        console.error("Error al guardar ciclos:", error);
+        showAlert("Error al guardar la planificación en la nube.", "red");
+    }
+}
+
+
+// --- FUNCIONES DE NAVEGACIÓN ---
+document.querySelectorAll('.tab-btn:not(#logoutBtn)').forEach(btn => {
+    btn.onclick = () => {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('dash' + btn.id.slice(3)).classList.remove('hidden');
+
+        switch(btn.id) {
+            case 'tabPlanning': renderPlanningDashboard(); renderCurrentPlanningView(); break;
+            case 'tabInput': populateMicrocycleSelect(); updateWodKeywords(); break;
+            case 'tabHistoric': renderHistoric(); break;
+            case 'tabProgress': populateAnalysisFilter('progressAnalysisFilter'); renderProgress(); break;
+            case 'tabStats': populateAnalysisFilter('statsAnalysisFilter'); renderStats(); break;
+            case 'tabRM': renderRM(); break;
+            case 'tabPR': renderPRs(); break;
+            case 'tabWODMov': renderWODAnalysis(); break;
+        }
+    };
+});
+
+// --- MODO OSCURO ---
+document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+function toggleDarkMode() {
+    document.documentElement.classList.toggle('dark');
+    localStorage.setItem('darkMode', document.documentElement.classList.contains('dark'));
+    updateDarkModeIcon();
+    updateChartThemes();
+}
+function updateDarkModeIcon() {
+    const icon = document.getElementById('darkModeIcon');
+    if (document.documentElement.classList.contains('dark')) {
+        icon.classList.replace('fa-moon', 'fa-sun');
+    } else {
+        icon.classList.replace('fa-sun', 'fa-moon');
+    }
+}
+function updateChartThemes() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#e5e7eb' : '#374151';
+    const gridColor = isDark ? 'rgba(229, 231, 235, 0.1)' : 'rgba(55, 65, 81, 0.1)';
+    Object.values(chartInstances).forEach(chart => {
+        if (chart) {
+            chart.options.scales.x.grid.color = gridColor;
+            chart.options.scales.y.grid.color = gridColor;
+            chart.options.scales.x.ticks.color = textColor;
+            chart.options.scales.y.ticks.color = textColor;
+            if (chart.options.plugins?.legend?.labels) {
+                chart.options.plugins.legend.labels.color = textColor;
+            }
+            chart.update();
+        }
+    });
+}
+if (localStorage.getItem('darkMode') === 'true' || (window.matchMedia('(prefers-color-scheme: dark)').matches && !localStorage.getItem('darkMode'))) {
+    document.documentElement.classList.add('dark');
+}
+updateDarkModeIcon();
+
+
+// --- FUNCIONES DE REGISTRO ---
+const condTypeEl = document.getElementById('condType');
+function loadCondTypes() {
+    // Esta información puede seguir siendo local, ya que es configuración de la app, no de usuario.
+    const types = JSON.parse(localStorage.getItem('condTypes_vFinal') || '["AMRAP", "For Time", "EMOM", "RFT", "Chipper"]');
+    condTypeEl.innerHTML = types.map(t => `<option>${t}</option>`).join('');
+}
+document.getElementById('addCondType').onclick = () => {
+    const n = prompt('Nuevo tipo de WOD:');
+    if (n) {
+        const types = JSON.parse(localStorage.getItem('condTypes_vFinal') || '["AMRAP", "For Time", "EMOM"]');
+        types.push(n);
+        localStorage.setItem('condTypes_vFinal', JSON.stringify(types));
+        loadCondTypes();
+    }
+};
+
+document.getElementById('condDate').onchange = populateMicrocycleSelect;
+
+document.getElementById('stimulusTagsContainer').addEventListener('click', (e) => {
+    if (e.target.classList.contains('stimulus-tag')) {
+        e.target.classList.toggle('active');
+    }
+});
+
+function updateMicrocycleSelectColor() {
+    const select = document.getElementById('microcycleSelect');
+    if (select.value === "") { 
+        select.style.backgroundColor = '';
+        select.style.color = '';
+        select.style.borderColor = '';
+        return;
+    }
+    
+    const selectedOption = select.options[select.selectedIndex];
+    const colorName = selectedOption.dataset.color;
+    
+    if (colorName && MESO_COLORS[colorName]) {
+        const colorValue = MESO_COLORS[colorName];
+        const isDark = document.documentElement.classList.contains('dark');
+        
+        select.style.backgroundColor = isDark ? `${colorValue}4D` : `${colorValue}33`; 
+        select.style.color = isDark ? '#FFFFFF' : colorValue;
+        select.style.borderColor = colorValue;
+    } else {
+        select.style.backgroundColor = '';
+        select.style.color = '';
+        select.style.borderColor = '';
+    }
+}
+document.getElementById('microcycleSelect').addEventListener('change', updateMicrocycleSelectColor);
+
+
+function populateMicrocycleSelect(selectedId = null) {
+    const date = document.getElementById('condDate').value;
+    const select = document.getElementById('microcycleSelect');
+    select.innerHTML = '<option value="">-- Sin asignar (Entrenamiento Diario) --</option>';
+
+    if (!date) return;
+    
+    const activeMicros = cycles.microcycles.filter(m => date >= m.startDate && date <= m.endDate);
+    
+    activeMicros.forEach(m => {
+        const meso = cycles.mesocycles.find(mes => mes.id === m.mesocycleId);
+        const macro = cycles.macrocycles.find(mac => mac.id === meso?.macrocycleId);
+        const optionText = macro ? `${macro.name.substring(0,10)}.. > ${meso.name.substring(0,10)}.. > ${m.name}` : m.name;
+        const color = meso?.color || '';
+        select.innerHTML += `<option value="${m.id}" data-color="${color}">${optionText}</option>`;
+    });
+
+    if(selectedId) {
+        select.value = selectedId;
+    }
+    updateMicrocycleSelectColor();
+}
+
+document.querySelectorAll('#rpeIcons i').forEach(i => {
+    i.onclick = () => {
+        selRPE = i.dataset.val;
+        document.getElementById('conditioningCard').dataset.rpeLevel = selRPE;
+        document.querySelectorAll('#rpeIcons i').forEach(x => {
+            x.classList.remove('text-green-400', 'text-blue-400', 'text-yellow-400', 'text-orange-400', 'text-red-400', 'active');
+            if (parseInt(x.dataset.val) <= parseInt(selRPE)) {
+                switch(x.dataset.val) {
+                    case '1': x.classList.add('text-green-400'); break;
+                    case '2': x.classList.add('text-blue-400'); break;
+                    case '3': x.classList.add('text-yellow-400'); break;
+                    case '4': x.classList.add('text-orange-400'); break;
+                    case '5': x.classList.add('text-red-400'); break;
+                }
+                x.classList.add('active');
+            }
+        });
+    }
+});
+
+document.getElementById('condWOD').addEventListener('input', updateWodKeywords);
+
+function updateWodKeywords() {
+    const text = document.getElementById('condWOD').value;
+    const container = document.getElementById('wodKeywordsContainer');
+    if (!text) {
+        container.innerHTML = '';
+        return;
+    }
+    const foundMovements = new Set();
+    WOD_MOVEMENTS.forEach(mov => {
+        const regex = new RegExp(`\\b${mov.name}\\b`, 'gi');
+        if (text.match(regex)) {
+            foundMovements.add(mov.name);
+        }
+    });
+    container.innerHTML = Array.from(foundMovements).map(name => `<span class="unique-move-tag text-xs">${name}</span>`).join('');
+}
+
+
+const liftContainer = document.getElementById('liftContainer');
+let liftBlockCounter = 0;
+function createLiftBlock(data = null) {
+    liftBlockCounter++;
+    const div = document.createElement('div');
+    div.className = 'border bg-white dark:bg-gray-700 p-4 rounded-lg mb-4 relative shadow-sm';
+    div.innerHTML = `
+        <button class="remove-lift-btn absolute -top-2 -right-2 bg-red-500 text-white rounded-full h-6 w-6 flex items-center justify-center text-xs font-bold hover:bg-red-600 transition">&times;</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+            <div>
+                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Movimiento</label>
+                 <div class="flex gap-2">
+                    <select class="lift-move border p-2 rounded flex-1 dark:bg-gray-600 dark:border-gray-500 dark:text-white"></select>
+                    <button class="add-move-btn bg-green-600 dark:bg-green-700 text-white px-3 rounded hover:bg-green-700 dark:hover:bg-green-800 transition"><i class="fas fa-plus"></i></button>
+                 </div>
+            </div>
+            <div>
+                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Acciones</label>
+                 <div class="flex gap-2">
+                     <button class="calc-perc-btn bg-blue-600 text-white px-3 rounded hover:bg-blue-700 transition" title="Calcular Porcentaje de RM"><i class="fas fa-calculator"></i></button>
+                     <button class="copy-last-btn bg-gray-500 text-white px-3 rounded hover:bg-gray-600 transition" title="Copiar último registro"><i class="fas fa-history"></i></button>
+                 </div>
+            </div>
+        </div>
+        <div>
+            <label class="font-semibold text-sm dark:text-gray-300">Nº de Rondas:</label>
+            <input type="number" min="1" class="rounds-input border p-2 rounded w-full dark:bg-gray-600 dark:border-gray-500 dark:text-white"/>
+        </div>
+        <div class="rounds-container mt-3 space-y-3"></div>
+    `;
+    liftContainer.appendChild(div);
+
+    const moveSelect = div.querySelector('.lift-move');
+    const moveTypes = JSON.parse(localStorage.getItem('liftTypes_vFinal') || '["Clean","Snatch","Jerk","Thruster","OHS","Deadlift","Bench Press","Squat","Shoulder Press","Push Press"]');
+    moveSelect.innerHTML = moveTypes.map(m => `<option>${m}</option>`).join('');
+
+    div.querySelector('.add-move-btn').onclick = () => {
+        const n = prompt('Nuevo movimiento:');
+        if (n) {
+            moveTypes.push(n);
+            localStorage.setItem('liftTypes_vFinal', JSON.stringify(moveTypes));
+            moveSelect.innerHTML = moveTypes.map(m => `<option>${m}</option>`).join('');
+            moveSelect.value = n;
+        }
+    };
+    
+    div.querySelector('.remove-lift-btn').onclick = () => div.remove();
+    
+    div.querySelector('.copy-last-btn').onclick = (e) => {
+        const move = moveSelect.value;
+        const lastEntry = entries.slice().reverse().find(entry => entry.wl.some(w => w.move === move));
+        if (lastEntry) {
+            const lastWl = lastEntry.wl.find(w => w.move === move);
+            createLiftBlock(lastWl);
+            div.remove();
+            showAlert(`Cargado el último registro de ${move}`, 'blue');
+        } else {
+            showAlert(`No se encontraron registros previos para ${move}`, 'yellow');
+        }
+    };
+    
+    div.querySelector('.calc-perc-btn').onclick = () => {
+        const move = moveSelect.value;
+        openPercentageModal(move);
+    };
+
+    const roundsInput = div.querySelector('.rounds-input');
+    const roundsContainer = div.querySelector('.rounds-container');
+
+    roundsInput.oninput = () => {
+        roundsContainer.innerHTML = '';
+        const numRounds = parseInt(roundsInput.value) || 0;
+        for (let i = 0; i < numRounds; i++) {
+            const roundDiv = document.createElement('div');
+            roundDiv.className = 'p-3 border rounded-md bg-gray-50 dark:bg-gray-600 lift-round';
+            roundDiv.innerHTML = `
+                <strong class="text-gray-700 dark:text-gray-300 text-sm">Ronda ${i + 1}</strong>
+                <div class="grid grid-cols-2 gap-4 mt-1">
+                    <div>
+                        <label class="text-xs dark:text-gray-400">Nº Reps</label>
+                        <input type="number" class="round-reps-input w-full border p-1 rounded dark:bg-gray-500 dark:border-gray-400 dark:text-white" placeholder="Reps">
+                    </div>
+                    <div class="relative">
+                        <label class="text-xs dark:text-gray-400">Pesos (kg)</label>
+                        <input type="text" class="round-weights-input w-full border p-1 rounded dark:bg-gray-500 dark:border-gray-400 dark:text-white" placeholder="60, 65, 70">
+                        <span class="rm-percentage-badge absolute right-1 top-6 text-xs bg-indigo-200 text-indigo-800 px-1 rounded dark:bg-indigo-800 dark:text-indigo-200" style="display: none;"></span>
+                    </div>
+                </div>
+            `;
+            roundsContainer.appendChild(roundDiv);
+        }
+        
+        roundsContainer.querySelectorAll('.round-weights-input').forEach(input => {
+            input.oninput = (e) => {
+                const move = moveSelect.value;
+                const badge = e.target.nextElementSibling;
+                if (rmCache[move]) {
+                    const weight = parseFloat(e.target.value.split(',').pop().trim());
+                    if (!isNaN(weight)) {
+                        const percentage = Math.round((weight / rmCache[move]) * 100);
+                        badge.textContent = `≈ ${percentage}%`;
+                        badge.style.display = 'inline';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }
+            };
+        });
+    };
+
+    if (data) {
+        moveSelect.value = data.move;
+        roundsInput.value = data.roundsData.length;
+        roundsInput.dispatchEvent(new Event('input')); 
+
+        const roundDivs = div.querySelectorAll('.rounds-container > div');
+        data.roundsData.forEach((round, index) => {
+            if (roundDivs[index]) {
+                roundDivs[index].querySelector('.round-reps-input').value = round.reps;
+                roundDivs[index].querySelector('.round-weights-input').value = round.weights.join(', ');
+            }
+        });
+    }
+}
+document.getElementById('addLift').onclick = () => createLiftBlock();
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="loading-spinner mr-2"></span> Guardando...';
+
+    const activeStimulusTags = [...document.querySelectorAll('#stimulusTagsContainer .stimulus-tag.active')].map(tag => tag.textContent);
+    const cond = { date: document.getElementById('condDate').value || new Date().toISOString().split('T')[0], type: condTypeEl.value, wodText: document.getElementById('condWOD').value, result: document.getElementById('condResult').value, rpe: selRPE, totalReps: document.getElementById('condTotalReps').value ? parseInt(document.getElementById('condTotalReps').value) : null, mainLoad: document.getElementById('condMainLoad').value ? parseFloat(document.getElementById('condMainLoad').value) : null, stimulus: activeStimulusTags };
+    const microcycleId = document.getElementById('microcycleSelect').value;
+    const wl = [];
+    liftContainer.querySelectorAll('.border.bg-white, .border.dark\\:bg-gray-700').forEach(block => {
+        const rounds = block.querySelectorAll('.rounds-container > div');
+        if (rounds.length > 0) {
+            const roundsData = [...rounds].map(r => ({ reps: parseInt(r.querySelector('.round-reps-input').value) || 0, weights: r.querySelector('.round-weights-input').value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n)) }));
+            wl.push({ move: block.querySelector('.lift-move').value, roundsData: roundsData });
+        }
+    });
+
+    const entryData = { 
+        userId: currentUser.uid, 
+        cond, 
+        wl, 
+        microcycleId: microcycleId || null 
+    };
+
+    try {
+        if (editId) {
+            await db.collection('workouts').doc(editId).update(entryData);
+            const index = entries.findIndex(e => e.id === editId);
+            entries[index] = { id: editId, ...entryData };
+            showAlert('✅ Sesión Actualizada en la nube', 'green');
+        } else {
+            const docRef = await db.collection('workouts').add(entryData);
+            entries.unshift({ id: docRef.id, ...entryData });
+            showAlert('✅ Sesión Guardada en la nube', 'green');
+        }
+        resetForm();
+        document.getElementById('tabHistoric').click();
+    } catch (error) {
+        console.error("Error guardando en Firestore: ", error);
+        showAlert("Error al guardar los datos.", "red");
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fas fa-save"></i> Guardar Sesión';
+    }
+});
+
+
+document.getElementById('cancelBtn').onclick = () => { 
+    if (confirm("¿Descartar cambios?")) resetForm(); 
+};
+
+function resetForm() {
+    editId = null;
+    selRPE = null;
+    document.getElementById('condDate').value = new Date().toISOString().split('T')[0];
+    condTypeEl.selectedIndex = 0;
+    document.getElementById('condWOD').value = '';
+    document.getElementById('condResult').value = '';
+    document.getElementById('condTotalReps').value = '';
+    document.getElementById('condMainLoad').value = '';
+    document.querySelectorAll('#stimulusTagsContainer .stimulus-tag').forEach(tag => tag.classList.remove('active'));
+    document.getElementById('microcycleSelect').value = '';
+    document.getElementById('conditioningCard').removeAttribute('data-rpe-level');
+    document.querySelectorAll('#rpeIcons i').forEach(i => {
+        i.classList.remove('text-green-400', 'text-blue-400', 'text-yellow-400', 'text-orange-400', 'text-red-400', 'active');
+    });
+    liftContainer.innerHTML = '';
+    document.getElementById('formTitle').innerHTML = '<i class="fas fa-edit mr-3 text-indigo-600 dark:text-indigo-400"></i>Registrar Sesión';
+    document.getElementById('saveBtn').innerHTML = '<i class="fas fa-save"></i>Guardar Sesión';
+    document.getElementById('cancelBtn').classList.add('hidden');
+    populateMicrocycleSelect();
+    updateWodKeywords();
+}
+
+function showAlert(message, color = 'blue') {
+    const alert = document.createElement('div');
+    alert.className = `fixed top-4 right-4 bg-${color}-500 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 z-50`;
+    alert.innerHTML = `${message} <button class="ml-2" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+    document.body.appendChild(alert);
+    setTimeout(() => alert.remove(), 3000);
+}
+
+// ... (El resto del código de la aplicación, desde renderHistoric en adelante, es idéntico al de la versión V901 que te proporcioné anteriormente)
+// ... Te lo incluyo todo de nuevo para que sea un solo bloque.
+
+// --- FUNCIONES DE HISTÓRICO ---
+function getCycleBreadcrumb(microId) {
+    if (!microId) return '<div class="mt-2 pt-2 border-t dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">Plan: <strong>Entrenamiento Diario</strong></div>';
+    const micro = cycles.microcycles.find(m => m.id === microId);
+    if (!micro) return '';
+    const meso = cycles.mesocycles.find(m => m.id === micro.mesocycleId);
+    if (!meso) {
+        return `<div class="mt-2 pt-2 border-t dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">Plan: <strong>${micro.name}</strong></div>`;
+    }
+    const macro = cycles.macrocycles.find(m => m.id === meso.macrocycleId);
+    if (!macro) {
+         return `<div class="mt-2 pt-2 border-t dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">Plan: <strong>${meso.name} > ${micro.name}</strong></div>`;
+    }
+    return `<div class="mt-2 pt-2 border-t dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">Plan: <strong>${macro.name} > ${meso.name} > ${micro.name}</strong></div>`;
+}
+
+function renderHistoric() {
+    const c = document.getElementById('historicContainer');
+    c.innerHTML = '';
+    
+    if (entries.length === 0) {
+        c.innerHTML = '<div class="text-center py-8 text-gray-500 dark:text-gray-400">No hay sesiones en la nube. ¡Registra la primera!</div>';
+        return;
+    }
+    
+    entries.forEach(e => {
+        const div = document.createElement('div');
+        div.className = 'bg-white dark:bg-gray-700 rounded-lg p-4 shadow-md border dark:border-gray-600';
+        const wlHtml = e.wl.map(w => `
+            <div class="mt-2 bg-green-50 dark:bg-green-900 p-3 rounded-md border border-green-200 dark:border-green-700">
+                <p class="font-bold text-green-800 dark:text-green-300">${w.move}</p>
+                <ul class="list-disc ml-5 text-sm text-gray-700 dark:text-gray-300">
+                    ${w.roundsData.map((r, i) => `<li><strong>Ronda ${i + 1}:</strong> ${r.reps} reps con [${r.weights.join(', ')}] kg</li>`).join('')}
+                </ul>
+            </div>
+        `).join('');
+
+        let analysisHtml = '';
+        if (e.cond.totalReps || e.cond.mainLoad || e.cond.stimulus?.length > 0) {
+            analysisHtml += '<div class="mt-3 flex flex-wrap gap-2 items-center">';
+            if(e.cond.mainLoad) analysisHtml += `<span class="stat-badge">🏋️ ${e.cond.mainLoad} kg</span>`;
+            if(e.cond.totalReps) analysisHtml += `<span class="stat-badge">🔄 ${e.cond.totalReps} reps</span>`;
+            if(e.cond.stimulus?.length) {
+                analysisHtml += e.cond.stimulus.map(tag => `<span class="stat-badge bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300">${tag}</span>`).join('');
+            }
+            analysisHtml += '</div>';
+        }
+        
+        const cycleHtml = getCycleBreadcrumb(e.microcycleId);
+
+        div.innerHTML = `
+            <div class="flex justify-between items-start">
+                <div>
+                    <strong class="text-indigo-700 dark:text-indigo-300 text-lg">${formatDate(e.cond.date)}</strong>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">${e.cond.type || 'N/A'} ${e.cond.rpe ? `- RPE: ${e.cond.rpe}` : ''}</p>
+                </div>
+                <div class="flex gap-2 flex-shrink-0">
+                    <button class="edit-btn bg-blue-500 text-white w-10 h-10 rounded-full hover:bg-blue-600 flex items-center justify-center transition" data-id="${e.id}"><i class="fas fa-edit"></i></button>
+                    <button class="delete-btn bg-red-500 text-white w-10 h-10 rounded-full hover:bg-red-600 flex items-center justify-center transition" data-id="${e.id}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+            ${analysisHtml}
+            ${e.cond.wodText ? `<div class="mt-3 bg-indigo-50 dark:bg-indigo-900 p-3 rounded-md border border-indigo-200 dark:border-indigo-700">
+                <p class="font-semibold text-indigo-800 dark:text-indigo-300">WOD:</p>
+                <p class="text-gray-700 dark:text-gray-300 whitespace-pre-line">${e.cond.wodText}</p>
+                ${e.cond.result ? `<p class="mt-2 dark:text-gray-300"><strong>Resultado:</strong> ${e.cond.result}</p>` : ''}
+            </div>` : ''}
+            ${wlHtml}
+            ${cycleHtml}
+        `;
+
+        c.appendChild(div);
+    });
+
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.onclick = () => {
+            const id = btn.dataset.id;
+            const entry = entries.find(e => e.id === id);
+            if (entry) {
+                editId = id; // Ahora es el ID de Firestore
+                document.getElementById('condDate').value = entry.cond.date;
+                condTypeEl.value = entry.cond.type;
+                document.getElementById('condWOD').value = entry.cond.wodText || '';
+                document.getElementById('condResult').value = entry.cond.result || '';
+                
+                document.getElementById('condTotalReps').value = entry.cond.totalReps || '';
+                document.getElementById('condMainLoad').value = entry.cond.mainLoad || '';
+                document.querySelectorAll('#stimulusTagsContainer .stimulus-tag').forEach(tag => {
+                    if (entry.cond.stimulus?.includes(tag.textContent)) {
+                        tag.classList.add('active');
+                    } else {
+                        tag.classList.remove('active');
+                    }
+                });
+
+                populateMicrocycleSelect(entry.microcycleId);
+
+                if (entry.cond.rpe) {
+                    selRPE = entry.cond.rpe;
+                    document.getElementById('conditioningCard').dataset.rpeLevel = selRPE;
+                    document.querySelectorAll('#rpeIcons i').forEach(x => {
+                        x.classList.remove('text-green-400', 'text-blue-400', 'text-yellow-400', 'text-orange-400', 'text-red-400', 'active');
+                        if (parseInt(x.dataset.val) <= parseInt(selRPE)) {
+                            switch(x.dataset.val) {
+                                case '1': x.classList.add('text-green-400'); break;
+                                case '2': x.classList.add('text-blue-400'); break;
+                                case '3': x.classList.add('text-yellow-400'); break;
+                                case '4': x.classList.add('text-orange-400'); break;
+                                case '5': x.classList.add('text-red-400'); break;
+                            }
+                            x.classList.add('active');
+                        }
+                    });
+                }
+                
+                liftContainer.innerHTML = '';
+                entry.wl.forEach(w => createLiftBlock(w));
+                
+                document.getElementById('formTitle').innerHTML = '<i class="fas fa-edit mr-3 text-indigo-600 dark:text-indigo-400"></i>Editando Sesión';
+                document.getElementById('saveBtn').innerHTML = '<i class="fas fa-save"></i>Actualizar Sesión';
+                document.getElementById('cancelBtn').classList.remove('hidden');
+                document.getElementById('tabInput').click();
+            }
+        };
+    });
+
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.onclick = async () => {
+            if (confirm('¿Eliminar esta sesión de la nube?')) {
+                const id = btn.dataset.id; // ID de Firestore
+                try {
+                    await db.collection('workouts').doc(id).delete();
+                    entries = entries.filter(e => e.id !== id);
+                    renderHistoric();
+                    showAlert('🗑️ Sesión eliminada de la nube', 'red');
+                } catch (error) {
+                    console.error("Error eliminando documento:", error);
+                    showAlert("Error al eliminar la sesión.", "red");
+                }
+            }
+        };
+    });
+}
+function formatDate(dateStr) {
+    if(!dateStr) return '';
+    const [year, month, day] = dateStr.split('-');
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+const cycleModal = document.getElementById('cycleModal');
+const cycleForm = document.getElementById('cycleForm');
+const cancelModalBtn = document.getElementById('cancelModalBtn');
+
+function renderPlanningDashboard() {
+    const macroList = document.getElementById('macrocycleList');
+    const mesoList = document.getElementById('mesocycleList');
+    const microList = document.getElementById('microcycleList');
+    macroList.innerHTML = '';
+    mesoList.innerHTML = '';
+    microList.innerHTML = '';
+
+    const dailyTrainingCount = entries.filter(e => !e.microcycleId).length;
+    macroList.innerHTML += `
+        <div id="dailyTrainingCard" class="planning-item ${selectedPlanningView === 'daily' ? 'active' : ''}" style="border-left-color: #6b7280 !important;">
+            <div class="flex justify-between items-center gap-2">
+                <p class="font-semibold truncate flex items-center flex-grow"><i class="fas fa-running mr-3 text-gray-500"></i>Entrenamiento Diario</p>
+                <span class="quick-stat-badge daily-card-badge bg-gray-200 text-gray-700 dark:bg-gray-600 dark:text-gray-200">${dailyTrainingCount} sesiones</span>
+            </div>
+        </div>
+    `;
+
+    cycles.macrocycles.sort((a, b) => new Date(b.startDate) - new Date(a.startDate)).forEach(macro => {
+        macroList.innerHTML += createCycleItem(macro, 'macro', selectedMacroId === macro.id);
+    });
+
+    if (selectedPlanningView === 'daily') {
+        document.getElementById('addMesoBtn').disabled = true;
+        renderDailyTrainingList();
+    } else if (selectedMacroId) {
+        document.getElementById('addMesoBtn').disabled = false;
+        
+        const mesosInMacro = cycles.mesocycles
+            .filter(meso => meso.macrocycleId === selectedMacroId)
+            .sort((a, b) => new Date(a.startDate) - new Date(b.startDate)); 
+        
+        mesosInMacro.forEach(meso => {
+            mesoList.innerHTML += createCycleItem(meso, 'meso', selectedMesoId === meso.id);
+        });
+        
+        let microcyclesToDisplay = [];
+        if(selectedMesoId) {
+            microcyclesToDisplay = cycles.microcycles
+                .filter(micro => micro.mesocycleId === selectedMesoId);
+        } else {
+             const mesoIdsInMacro = mesosInMacro.map(m => m.id);
+             microcyclesToDisplay = cycles.microcycles
+                .filter(micro => mesoIdsInMacro.includes(micro.mesocycleId));
+        }
+
+        microcyclesToDisplay
+            .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
+            .forEach(micro => {
+                microList.appendChild(createWeeklyDashboardCard(micro));
+            });
+        
+    } else {
+        document.getElementById('addMesoBtn').disabled = true;
+    }
+    
+    attachCycleEventListeners();
+}
+
+function renderDailyTrainingList() {
+    const container = document.getElementById('microcycleList');
+    container.innerHTML = '';
+    const dailyEntries = entries.filter(e => !e.microcycleId).sort((a,b) => new Date(b.cond.date) - new Date(a.cond.date));
+    
+    if (dailyEntries.length === 0) {
+        container.innerHTML = '<p class="text-center text-sm text-gray-500 dark:text-gray-400 p-4">No hay entrenamientos diarios registrados.</p>';
+        return;
+    }
+
+    dailyEntries.slice(0, 50).forEach(e => { // Limit to 50 for performance
+        const card = document.createElement('div');
+        card.className = 'p-3 mb-2 bg-gray-100 dark:bg-gray-700/50 rounded-lg text-sm cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600';
+        card.onclick = () => showWorkoutDetailModal(e.id);
+        let content = `<div class="flex justify-between items-center font-bold">
+                        <span class="text-indigo-700 dark:text-indigo-300">${formatDate(e.cond.date)}</span>
+                        ${e.cond.result ? `<span class="text-xs font-medium bg-green-100 text-green-800 px-2 py-1 rounded-full dark:bg-green-900 dark:text-green-300">${e.cond.result}</span>` : ''}
+                       </div>`;
+        if (e.cond.wodText) {
+            content += `<p class="mt-1 text-gray-700 dark:text-gray-300 whitespace-pre-line truncate">${e.cond.wodText}</p>`;
+        }
+        if (e.wl.length > 0) {
+            content += `<p class="mt-1 text-green-700 dark:text-green-400 font-semibold text-xs">🏋️ ${e.wl.map(w => w.move).join(', ')}</p>`;
+        }
+        card.innerHTML = content;
+        container.appendChild(card);
+    });
+}
+
+function calculateCycleProgress(startDate, endDate) {
+    const start = new Date(startDate + 'T00:00:00Z');
+    const end = new Date(endDate + 'T23:59:59Z');
+    const today = new Date();
+
+    if (today < start) return 0;
+    if (today > end) return 100;
+    
+    const totalDuration = end.getTime() - start.getTime();
+    if (totalDuration <= 0) return 100;
+
+    const elapsed = today.getTime() - start.getTime();
+    return Math.min(100, (elapsed / totalDuration) * 100);
+}
+
+
+function getFocusIcon(focusText = '') {
+    const text = (focusText || '').toLowerCase();
+    if (text.includes('fuerza') || text.includes('strength') || text.includes('rm')) return '💪';
+    if (text.includes('resistencia') || text.includes('endurance') || text.includes('cardio')) return '❤️‍🔥';
+    if (text.includes('gimnásticos') || text.includes('gymnastics') || text.includes('skill')) return '🤸';
+    if (text.includes('halterofilia') || text.includes('weightlifting') || text.includes('oly')) return '🏋️';
+    if (text.includes('potencia') || text.includes('power')) return '⚡';
+    if (text.includes('descarga') || text.includes('deload') || text.includes('recuperación')) return '🧘';
+    return '🎯';
+}
+
+function getCycleStats(cycleId, type) {
+    let sessionCount = 0;
+    if (type === 'meso') {
+        const microIds = cycles.microcycles.filter(m => m.mesocycleId === cycleId).map(m => m.id);
+        sessionCount = entries.filter(e => e.microcycleId && microIds.includes(e.microcycleId)).length;
+    } else if (type === 'macro') {
+        const mesoIds = cycles.mesocycles.filter(m => m.macrocycleId === cycleId).map(m => m.id);
+        const microIds = cycles.microcycles.filter(m => mesoIds.includes(m.mesocycleId)).map(m => m.id);
+        sessionCount = entries.filter(e => e.microcycleId && microIds.includes(e.microcycleId)).length;
+    }
+    return { sessionCount };
+}
+
+function getAdherenceBadge(adherence) {
+    if (adherence.percentage === null || adherence.planned === 0) return '';
+    
+    const pct = Math.round(adherence.percentage);
+    let colorClass, icon;
+
+    if (pct >= 80) {
+        colorClass = 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+        icon = 'fa-check-circle';
+    } else if (pct >= 50) {
+        colorClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        icon = 'fa-exclamation-triangle';
+    } else {
+        colorClass = 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+        icon = 'fa-times-circle';
+    }
+    
+    return `<span class="stat-badge ${colorClass}" title="Planificadas: ${adherence.planned}, Realizadas: ${adherence.actual}">
+                <i class="fas ${icon} mr-1"></i> Adherencia: ${pct}%
+            </span>`;
+}
+
+
+function createCycleItem(item, type, isActive) {
+    const progress = calculateCycleProgress(item.startDate, item.endDate);
+    let extraInfo = '';
+    const colorName = item.color || 'indigo';
+    const colorValue = MESO_COLORS[colorName] || MESO_COLORS['indigo'];
+    let colorStyle = `border-left-color: ${colorValue} !important;`;
+
+    if (type === 'macro') {
+        const stats = getCycleStats(item.id, 'macro');
+        const adherence = calculateMacroAdherence(item.id);
+        extraInfo = `<div class="mt-2 flex flex-wrap items-center gap-2">
+            <span class="quick-stat-badge">${stats.sessionCount} sesiones</span>
+             ${getAdherenceBadge(adherence)}
+        </div>`;
+        colorStyle = `border-left-color: #4f46e5 !important;`;
+    }
+    if (type === 'meso') {
+        const stats = getCycleStats(item.id, 'meso');
+        const adherence = calculateAdherence(item.id);
+        extraInfo = `<div class="mt-2 flex flex-wrap items-center gap-2">
+            <span title="Foco: ${item.focus || 'General'}">${getFocusIcon(item.focus)}</span>
+            <span class="quick-stat-badge">${stats.sessionCount} sesiones</span>
+            ${getAdherenceBadge(adherence)}
+        </div>`;
+    }
+    
+    const progressFillColor = (type === 'macro') ? '#4f46e5' : colorValue;
+
+    return `
+        <div class="planning-item ${isActive ? 'active' : ''}" style="${colorStyle}" data-id="${item.id}" data-type="${type}" data-start-date="${item.startDate}">
+            <div class="flex-grow">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1 overflow-hidden pr-2">
+                        <p class="font-semibold truncate">${item.name}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">${formatDate(item.startDate)} - ${formatDate(item.endDate)}</p>
+                    </div>
+                    <div>
+                        <button class="edit-cycle-btn text-blue-500 hover:text-blue-700 p-1" data-id="${item.id}" data-type="${type}"><i class="fas fa-edit"></i></button>
+                        <button class="delete-cycle-btn text-red-500 hover:text-red-700 p-1" data-id="${item.id}" data-type="${type}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+                ${extraInfo}
+            </div>
+            <div class="mt-2">
+                <div class="progress-bar-container"><div class="progress-bar-fill" style="background-color:${progressFillColor}; width: ${progress}%;"></div></div>
+            </div>
+        </div>`;
+}
+
+
+function createWeeklyDashboardCard(micro) {
+    const card = document.createElement('div');
+    card.className = 'weekly-dashboard-card';
+    
+    const meso = cycles.mesocycles.find(m => m.id === micro.mesocycleId);
+    if (!meso) return card;
+    const macro = cycles.macrocycles.find(m => m.id === meso.macrocycleId);
+    if (!macro) return card;
+    
+    const colorValue = MESO_COLORS[meso.color] || '#4f46e5';
+
+    const microsInMeso = cycles.microcycles
+        .filter(m => m.mesocycleId === micro.mesocycleId)
+        .sort((a,b) => new Date(a.startDate) - new Date(b.startDate));
+    const localWeekIndex = microsInMeso.findIndex(m => m.id === micro.id) + 1;
+
+    const mesoIdsInMacro = cycles.mesocycles.filter(m => m.macrocycleId === macro.id).map(m => m.id);
+    const microsInMacro = cycles.microcycles
+        .filter(m => mesoIdsInMacro.includes(m.mesocycleId))
+        .sort((a,b) => new Date(a.startDate) - new Date(b.startDate));
+    const globalWeekIndex = microsInMacro.findIndex(m => m.id === micro.id) + 1;
+    const totalWeeksInMacro = microsInMacro.length;
+    
+    const title = `Semana ${localWeekIndex} (${meso.name}) ${globalWeekIndex}/${totalWeeksInMacro}`;
+    
+    let adherenceBadge = '';
+    const plannedThisWeek = meso.trainingDaysPerWeek;
+    if (plannedThisWeek > 0) {
+        const actualThisWeek = entries.filter(e => e.cond.date >= micro.startDate && e.cond.date <= micro.endDate).length;
+        const percentage = Math.min(100, (actualThisWeek / plannedThisWeek) * 100);
+        let badgeColorClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        if (percentage >= 80) badgeColorClass = 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+        else if (percentage < 50) badgeColorClass = 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+        
+        adherenceBadge = `<span class="text-xs font-semibold p-1 px-2 rounded-md ${badgeColorClass}" title="Realizadas: ${actualThisWeek} / Planificadas: ${plannedThisWeek}">${Math.round(percentage)}%</span>`;
+    }
+
+
+    let headerHTML = `<div class="weekly-dashboard-header" style="border-left: 4px solid ${colorValue}; padding-left: 0.5rem;">
+        <span class="truncate" title="${title}">${title}</span>
+        ${adherenceBadge}
+    </div>`;
+
+    let daysHTML = '<div class="day-grid">';
+    const weekDays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const microStart = new Date(micro.startDate + 'T00:00:00Z');
+    const microEnd = new Date(micro.endDate + 'T00:00:00Z');
+    
+    let currentDate = new Date(microStart);
+    currentDate.setUTCDate(microStart.getUTCDate() - (microStart.getUTCDay() + 6) % 7);
+    
+    for (let i = 0; i < 7; i++) {
+        const dayStr = currentDate.toISOString().split('T')[0];
+        const isInMicro = currentDate >= microStart && currentDate <= microEnd;
+        const entry = entries.find(e => e.cond.date === dayStr);
+        let contentHTML = '';
+
+        if(entry) {
+            if(entry.cond.wodText) {
+                contentHTML += `<span>⚡</span>`;
+            }
+            if (entry.wl.length > 0) {
+                contentHTML += `<span>🏋️</span>`;
+            }
+        }
+
+        daysHTML += `
+            <div class="day-card ${!isInMicro ? 'disabled' : ''}" data-date="${dayStr}">
+                <div class="day-card-header">
+                    <span>${weekDays[i]}</span>
+                    <span>${currentDate.getUTCDate()}</span>
+                </div>
+                <div class="day-card-content">
+                    ${contentHTML}
+                </div>
+            </div>`;
+        currentDate.setUTCDate(currentDate.getUTCDate() + 1);
+    }
+    daysHTML += '</div>';
+
+    card.innerHTML = headerHTML + daysHTML;
+    return card;
+}
+
+function attachCycleEventListeners() {
+    document.getElementById('dailyTrainingCard').addEventListener('click', () => {
+        selectedPlanningView = 'daily';
+        selectedMacroId = null;
+        selectedMesoId = null;
+        renderPlanningDashboard();
+    });
+
+    document.querySelectorAll('.planning-item:not(#dailyTrainingCard)').forEach(item => {
+        item.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            const { id, type, startDate } = item.dataset;
+            selectedPlanningView = 'macro';
+            
+            if (type === 'macro') {
+                selectedMacroId = selectedMacroId === id ? null : id;
+                selectedMesoId = null;
+                if(selectedMacroId) calendarDate = new Date(startDate + 'T12:00:00Z'); 
+            } else if (type === 'meso') {
+                selectedMesoId = selectedMesoId === id ? null : id;
+                if(selectedMesoId) calendarDate = new Date(startDate + 'T12:00:00Z');
+            } 
+            renderPlanningDashboard();
+        });
+    });
+
+    document.querySelectorAll('.edit-cycle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const { id, type } = btn.dataset;
+            let item;
+            if (type === 'macro') item = cycles.macrocycles.find(c => c.id === id);
+            else if (type === 'meso') item = cycles.mesocycles.find(c => c.id === id);
+            openCycleModal(type, item);
+        });
+    });
+
+    document.querySelectorAll('.delete-cycle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const { id, type } = btn.dataset;
+            if (confirm(`¿Seguro que quieres eliminar este ${type}? Se eliminarán todos sus ciclos hijos.`)) {
+                deleteCycle(id, type);
+            }
+        });
+    });
+    
+    document.getElementById('microcycleList').addEventListener('click', e => {
+        const dayCard = e.target.closest('.day-card:not(.disabled)');
+        if (dayCard) {
+            const date = dayCard.dataset.date;
+            document.getElementById('condDate').value = date;
+            populateMicrocycleSelect();
+            document.getElementById('tabInput').click();
+        }
+    });
+}
+
+function deleteCycle(id, type) {
+    if (type === 'macro') {
+        const childMesoIds = cycles.mesocycles.filter(m => m.macrocycleId === id).map(m => m.id);
+        childMesoIds.forEach(mesoId => deleteCycle(mesoId, 'meso'));
+        cycles.macrocycles = cycles.macrocycles.filter(c => c.id !== id);
+        if (selectedMacroId === id) {
+            selectedMacroId = null;
+            selectedMesoId = null;
+        }
+    } else if (type === 'meso') {
+        cycles.microcycles = cycles.microcycles.filter(m => m.mesocycleId !== id);
+        cycles.mesocycles = cycles.mesocycles.filter(c => c.id !== id);
+        if (selectedMesoId === id) selectedMesoId = null;
+    }
+    saveCycles();
+    renderPlanningDashboard();
+    populateAnalysisFilter('progressAnalysisFilter');
+    populateAnalysisFilter('statsAnalysisFilter');
+}
+
+
+function openCycleModal(type, cycle = null) {
+    cycleForm.reset();
+    document.getElementById('cycleId').value = cycle ? cycle.id : '';
+    document.getElementById('cycleType').value = type;
+    const goalLabel = document.getElementById('cycleGoalLabel');
+    const mesoInputs = document.getElementById('mesoSpecificInputs');
+    
+    if (type === 'macro') {
+        document.getElementById('modalTitle').innerText = cycle ? 'Editar Macrociclo' : 'Nuevo Macrociclo';
+        goalLabel.innerText = 'Objetivo Principal:';
+        mesoInputs.classList.add('hidden');
+    } else if (type === 'meso') {
+        document.getElementById('modalTitle').innerText = cycle ? 'Editar Mesociclo' : 'Nuevo Mesociclo';
+        goalLabel.innerText = 'Foco del Mesociclo:';
+        mesoInputs.classList.remove('hidden');
+    }
+
+    if (cycle) {
+        document.getElementById('cycleName').value = cycle.name;
+        document.getElementById('cycleStartDate').value = cycle.startDate;
+        document.getElementById('cycleEndDate').value = cycle.endDate;
+        const goalField = document.getElementById('cycleGoal');
+        if (type === 'macro') {
+            goalField.value = cycle.goal || '';
+        } else if (type === 'meso') {
+            goalField.value = cycle.focus || '';
+            document.getElementById('trainingDaysPerWeek').value = cycle.trainingDaysPerWeek || '';
+        }
+    }
+    cycleModal.classList.remove('hidden');
+}
+
+document.getElementById('addMacroBtn').addEventListener('click', () => openCycleModal('macro'));
+document.getElementById('addMesoBtn').addEventListener('click', () => openCycleModal('meso'));
+cancelModalBtn.addEventListener('click', () => cycleModal.classList.add('hidden'));
+cycleModal.addEventListener('click', (e) => { if(e.target === cycleModal) cycleModal.classList.add('hidden') });
+
+cycleForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('cycleId').value;
+    const type = document.getElementById('cycleType').value;
+    
+    const data = {
+        name: document.getElementById('cycleName').value,
+        startDate: document.getElementById('cycleStartDate').value,
+        endDate: document.getElementById('cycleEndDate').value,
+    };
+    const goalValue = document.getElementById('cycleGoal').value;
+
+    if (!data.startDate || !data.endDate) {
+        showAlert('Las fechas de inicio y fin son obligatorias.', 'red');
+        return;
+    }
+    if (new Date(data.endDate) < new Date(data.startDate)) {
+        showAlert('La fecha de fin no puede ser anterior a la fecha de inicio.', 'red');
+        return;
+    }
+
+    if (type === 'meso') {
+        const parentMacro = cycles.macrocycles.find(m => m.id === selectedMacroId);
+        if (data.startDate < parentMacro.startDate || data.endDate > parentMacro.endDate) {
+            showAlert('Las fechas del mesociclo deben estar dentro del macrociclo.', 'red');
+            return;
+        }
+        data.trainingDaysPerWeek = parseInt(document.getElementById('trainingDaysPerWeek').value) || null;
+    }
+
+    if (type === 'macro') {
+        data.goal = goalValue;
+        if (id) {
+            const index = cycles.macrocycles.findIndex(c => c.id === id);
+            cycles.macrocycles[index] = { ...cycles.macrocycles[index], ...data };
+        } else {
+            cycles.macrocycles.push({ ...data, id: `macro_${Date.now()}` });
+        }
+    } else if (type === 'meso') {
+        data.focus = goalValue;
+        let mesoId = id;
+        if (id) {
+            const index = cycles.mesocycles.findIndex(c => c.id === id);
+            cycles.mesocycles[index] = { ...cycles.mesocycles[index], ...data };
+        } else {
+            mesoId = `meso_${Date.now()}`;
+            const usedColors = cycles.mesocycles.map(m => m.color);
+            const availableColors = MESO_COLOR_NAMES.filter(c => !usedColors.includes(c));
+            data.color = availableColors.length > 0 ? availableColors[0] : MESO_COLOR_NAMES[Math.floor(Math.random() * MESO_COLOR_NAMES.length)];
+            
+            cycles.mesocycles.push({ ...data, id: mesoId, macrocycleId: selectedMacroId });
+        }
+        
+        cycles.microcycles = cycles.microcycles.filter(m => m.mesocycleId !== mesoId);
+        
+        const mesoStart = new Date(data.startDate + 'T00:00:00Z');
+        const mesoEnd = new Date(data.endDate + 'T00:00:00Z');
+        
+        let mondayOfFirstWeek = new Date(mesoStart);
+        mondayOfFirstWeek.setUTCDate(mesoStart.getUTCDate() - (mesoStart.getUTCDay() + 6) % 7);
+        
+        let weekCount = 1;
+        while (mondayOfFirstWeek <= mesoEnd) {
+            const sundayOfWeek = new Date(mondayOfFirstWeek);
+            sundayOfWeek.setUTCDate(mondayOfFirstWeek.getUTCDate() + 6);
+
+            const microStart = new Date(Math.max(mondayOfFirstWeek, mesoStart));
+            const microEnd = new Date(Math.min(sundayOfWeek, mesoEnd));
+
+            if (microStart <= microEnd) {
+                 cycles.microcycles.push({
+                    id: `micro_${mesoId}_${weekCount}`,
+                    mesocycleId: mesoId,
+                    name: `Semana ${weekCount}`,
+                    startDate: microStart.toISOString().split('T')[0],
+                    endDate: microEnd.toISOString().split('T')[0],
+                });
+                weekCount++;
+            }
+            mondayOfFirstWeek.setUTCDate(mondayOfFirstWeek.getUTCDate() + 7);
+        }
+
+        showAlert(`${weekCount - 1} microciclos generados correctamente.`, 'green');
+    }
+
+    saveCycles();
+    renderPlanningDashboard();
+    populateAnalysisFilter('progressAnalysisFilter');
+    populateAnalysisFilter('statsAnalysisFilter');
+    cycleModal.classList.add('hidden');
+});
+
+// --- FUNCIONES DE VISUALIZACIÓN DE PLANIFICACIÓN ---
+
+function calculateAdherence(mesocycleId) {
+    const meso = cycles.mesocycles.find(m => m.id === mesocycleId);
+    if (!meso || !meso.trainingDaysPerWeek) {
+        return { percentage: null };
+    }
+
+    const today = new Date();
+    const startDate = new Date(meso.startDate + 'T00:00:00Z');
+    const mesoEndDate = new Date(meso.endDate + 'T23:59:59Z');
+    const effectiveEndDate = today < mesoEndDate ? today : mesoEndDate;
+
+    if (effectiveEndDate < startDate) {
+        return { planned: 0, actual: 0, percentage: 100 };
+    }
+
+    const microcyclesInMeso = cycles.microcycles.filter(m => m.mesocycleId === meso.id);
+    let totalPlanned = 0;
+    
+    microcyclesInMeso.forEach(micro => {
+        const microStartDate = new Date(micro.startDate + 'T00:00:00Z');
+        if (microStartDate <= effectiveEndDate) {
+            totalPlanned += meso.trainingDaysPerWeek;
+        }
+    });
+
+    const microIds = microcyclesInMeso.map(m => m.id);
+    const actualSessions = entries.filter(e => 
+        e.microcycleId &&
+        microIds.includes(e.microcycleId) && 
+        new Date(e.cond.date + 'T00:00:00Z') <= effectiveEndDate
+    ).length;
+    
+    const percentage = totalPlanned > 0 ? Math.min(100, (actualSessions / totalPlanned) * 100) : 0;
+    
+    return { planned: totalPlanned, actual: actualSessions, percentage: percentage };
+}
+
+function calculateMacroAdherence(macrocycleId) {
+    let totalPlanned = 0;
+    let totalActual = 0;
+    const today = new Date();
+
+    const mesocyclesInMacro = cycles.mesocycles.filter(m => m.macrocycleId === macrocycleId);
+
+    for (const meso of mesocyclesInMacro) {
+        const plannedPerWeek = meso.trainingDaysPerWeek;
+        if (!plannedPerWeek) continue;
+
+        const microcyclesInMeso = cycles.microcycles.filter(m => m.mesocycleId === meso.id);
+
+        for (const micro of microcyclesInMeso) {
+            const microStartDate = new Date(micro.startDate + 'T00:00:00Z');
+            if (microStartDate <= today) {
+                totalPlanned += plannedPerWeek;
+                
+                const microEndDate = new Date(micro.endDate + 'T23:59:59Z');
+                const effectiveEndDate = today < microEndDate ? today : microEndDate;
+                
+                const actualInMicro = entries.filter(e => 
+                    e.microcycleId === micro.id &&
+                    new Date(e.cond.date + 'T00:00:00Z') >= microStartDate &&
+                    new Date(e.cond.date + 'T00:00:00Z') <= effectiveEndDate
+                ).length;
+                totalActual += actualInMicro;
+            }
+        }
+    }
+
+    if (totalPlanned === 0) {
+        return { planned: 0, actual: 0, percentage: null };
+    }
+
+    const percentage = Math.min(100, (totalActual / totalPlanned) * 100);
+    return { planned: totalPlanned, actual: totalActual, percentage: percentage };
+}
+
+
+function renderCurrentPlanningView() {
+    const placeholder = document.getElementById('planningPlaceholder');
+    const timelineView = document.getElementById('timelineView');
+    const calendarView = document.getElementById('calendarView');
+    
+    timelineView.classList.add('hidden');
+    calendarView.classList.add('hidden');
+    placeholder.classList.add('hidden');
+
+    if (currentPlanningView === 'timeline') {
+        timelineView.classList.remove('hidden');
+        renderTimelineView();
+    } else {
+        if (!selectedMacroId) {
+            placeholder.classList.remove('hidden');
+            placeholder.querySelector('p').textContent = 'Selecciona un Macrociclo para ver el calendario.';
+        } else {
+            calendarView.classList.remove('hidden');
+            if (currentPlanningView === 'month') renderMonthView();
+            else renderWeekView();
+        }
+    }
+}
+
+document.querySelectorAll('.planning-view-btn').forEach(btn => {
+    btn.onclick = () => {
+        document.querySelectorAll('.planning-view-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn.id === 'viewTimelineBtn') currentPlanningView = 'timeline';
+        if (btn.id === 'viewMonthBtn') currentPlanningView = 'month';
+        if (btn.id === 'viewWeekBtn') currentPlanningView = 'week';
+        renderCurrentPlanningView();
+    }
+});
+
+function renderTimelineView() {
+    const container = document.getElementById('timelineView');
+    const placeholder = document.getElementById('planningPlaceholder');
+
+    if (cycles.macrocycles.length === 0) {
+        container.innerHTML = '';
+        placeholder.classList.remove('hidden');
+        return;
+    }
+    placeholder.classList.add('hidden');
+
+    const sortedMacros = [...cycles.macrocycles].sort((a,b) => new Date(a.startDate) - new Date(b.startDate));
+    
+    if (sortedMacros.length === 0) {
+        placeholder.classList.remove('hidden');
+        container.innerHTML = '';
+        return;
+    }
+
+    const globalStart = new Date(sortedMacros[0].startDate + 'T00:00:00Z');
+    const globalEnd = new Date(Math.max(...sortedMacros.map(m => new Date(m.endDate + 'T00:00:00Z'))));
+    const totalDays = dateDiffInDays(globalStart, globalEnd) + 1;
+    
+    const months = [];
+    let currentDate = new Date(globalStart);
+    while (currentDate <= globalEnd) {
+        const firstDayOfMonth = new Date(Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth(), 1));
+        const lastDayOfMonth = new Date(Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth() + 1, 0));
+        const start = new Date(Math.max(firstDayOfMonth, globalStart));
+        const end = new Date(Math.min(lastDayOfMonth, globalEnd));
+        const daysInMonth = dateDiffInDays(start, end) + 1;
+        
+        if (daysInMonth > 0) {
+            months.push({ name: `${currentDate.toLocaleString('es-ES', { timeZone: 'UTC', month: 'short' })} '${String(currentDate.getUTCFullYear()).slice(-2)}`, days: daysInMonth });
+        }
+        currentDate.setUTCMonth(currentDate.getUTCMonth() + 1);
+    }
+
+    let barsHTML = '';
+    let currentRow = 2;
+
+    sortedMacros.forEach(macro => {
+        const macroStart = new Date(macro.startDate + 'T00:00:00Z');
+        const macroEnd = new Date(macro.endDate + 'T00:00:00Z');
+        const startDay = dateDiffInDays(globalStart, macroStart) + 1;
+        const endDay = dateDiffInDays(globalStart, macroEnd) + 1;
+        
+        barsHTML += `<div class="timeline-bar" style="grid-column: ${startDay} / ${endDay + 1}; grid-row: ${currentRow}; background-color: #4f46e5;">
+            <span class="timeline-bar-name">${macro.name}</span>
+            <div class="progress-fill" style="width: ${calculateCycleProgress(macro.startDate, macro.endDate)}%;"></div>
+        </div>`;
+
+        const mesos = cycles.mesocycles.filter(m => m.macrocycleId === macro.id).sort((a,b) => new Date(a.startDate) - new Date(b.startDate));
+        
+        mesos.forEach(meso => {
+            const mesoStart = new Date(meso.startDate + 'T00:00:00Z');
+            const mesoEnd = new Date(meso.endDate + 'T00:00:00Z');
+            const mesoStartDay = dateDiffInDays(globalStart, mesoStart) + 1;
+            const mesoEndDay = dateDiffInDays(globalStart, mesoEnd) + 1;
+            const colorValue = MESO_COLORS[meso.color] || '#6366f1';
+            const icon = getFocusIcon(meso.focus);
+
+            barsHTML += `<div class="timeline-bar meso-bar" title="${meso.name}: ${meso.focus}" style="grid-column: ${mesoStartDay} / ${mesoEndDay + 1}; grid-row: ${currentRow + 1}; background-color: ${colorValue};">
+                <span>${icon}</span>
+                <span class="timeline-bar-name">${meso.name}</span>
+                <div class="progress-fill" style="width: ${calculateCycleProgress(meso.startDate, meso.endDate)}%;"></div>
+            </div>`;
+        });
+        
+        currentRow += (mesos.length > 0 ? 2 : 1);
+    });
+
+    container.innerHTML = `
+        <div class="timeline-container">
+            <div class="timeline-grid" style="grid-template-columns: repeat(${totalDays}, minmax(0, 1fr));">
+                <div class="timeline-header" style="grid-template-columns: ${months.map(m => `${m.days}fr`).join(' ')};">
+                    ${months.map(m => `<div>${m.name}</div>`).join('')}
+                </div>
+                ${barsHTML}
+            </div>
+        </div>
+    `;
+}
+
+function renderMonthView() {
+    const calBody = document.getElementById('calendarBody');
+    const month = calendarDate.getUTCMonth();
+    const year = calendarDate.getUTCFullYear();
+    document.getElementById('calendarTitle').textContent = `${calendarDate.toLocaleString('es-ES', { timeZone: 'UTC', month: 'long', year: 'numeric' })}`;
+
+    const firstDay = new Date(Date.UTC(year, month, 1));
+    const lastDay = new Date(Date.UTC(year, month + 1, 0));
+    const daysInMonth = lastDay.getUTCDate();
+    const startDayOfWeek = (firstDay.getUTCDay() + 6) % 7;
+    
+    let html = '<div class="calendar-grid grid-cols-7 text-center font-bold text-sm mb-2 dark:text-gray-300"><div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div></div>';
+    html += '<div class="calendar-grid">';
+
+    for (let i = 0; i < startDayOfWeek; i++) {
+        html += '<div class="calendar-day other-month"></div>';
+    }
+
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    
+    for (let i = 1; i <= daysInMonth; i++) {
+        const date = new Date(Date.UTC(year, month, i));
+        const dateStr = date.toISOString().split('T')[0];
+        
+        let classes = 'calendar-day';
+        if (dateStr === todayStr) classes += ' today';
+        
+        let styles = '';
+        let indicatorsHTML = '';
+
+        const micro = cycles.microcycles.find(c => dateStr >= c.startDate && dateStr <= c.endDate && cycles.mesocycles.find(m => m.id === c.mesocycleId && m.macrocycleId === selectedMacroId));
+        if (micro) {
+            const meso = cycles.mesocycles.find(m => m.id === micro.mesocycleId);
+            if(meso && meso.color) {
+                const colorValue = MESO_COLORS[meso.color];
+                const isDark = document.documentElement.classList.contains('dark');
+                const bgColor = isDark ? `${colorValue}4D` : `${colorValue}33`;
+                styles += `background-color: ${bgColor}; border-color: ${colorValue}80;`;
+            }
+        }
+        
+        const entry = entries.find(e => e.cond.date === dateStr);
+        if (entry) {
+            if(entry.microcycleId) { // Planned workout
+                 indicatorsHTML = `<div class="workout-indicators-container" data-id="${entry.id}" title="Ver sesión planificada">`;
+                if(entry.cond.wodText) indicatorsHTML += `<span>⚡</span>`;
+                if(entry.wl.length > 0) indicatorsHTML += `<span>🏋️</span>`;
+                indicatorsHTML += '</div>';
+            } else { // Daily workout
+                indicatorsHTML = `<div class="daily-workout-indicator" data-id="${entry.id}" title="Ver entrenamiento diario"></div>`;
+            }
+        }
+
+        html += `<div class="${classes}" style="${styles}" data-date="${dateStr}">`;
+        html += `<span class="dark:text-gray-200 text-sm self-start">${i}</span>`;
+        html += indicatorsHTML;
+        html += '</div>';
+    }
+    
+    html += '</div>';
+    calBody.innerHTML = html;
+
+    calBody.querySelectorAll('.workout-indicators-container, .daily-workout-indicator').forEach(container => {
+        container.onclick = (e) => {
+            e.stopPropagation();
+            showWorkoutDetailModal(container.dataset.id);
+        };
+    });
+     calBody.querySelectorAll('.calendar-day:not(.other-month)').forEach(day => {
+        day.onclick = (e) => {
+            if (e.target.closest('.workout-indicators-container, .daily-workout-indicator')) return;
+            document.getElementById('condDate').value = day.dataset.date;
+            populateMicrocycleSelect();
+            document.getElementById('tabInput').click();
+        }
+    });
+}
+
+function renderWeekView() {
+    const calBody = document.getElementById('calendarBody');
+    const startOfWeek = new Date(calendarDate);
+    startOfWeek.setUTCDate(startOfWeek.getUTCDate() - (startOfWeek.getUTCDay() + 6) % 7);
+    
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setUTCDate(startOfWeek.getUTCDate() + 6);
+    
+    document.getElementById('calendarTitle').textContent = `${formatDate(startOfWeek.toISOString().split('T')[0])} - ${formatDate(endOfWeek.toISOString().split('T')[0])}`;
+
+    let html = '';
+    const currentMicro = cycles.microcycles.find(m => startOfWeek.toISOString().split('T')[0] <= m.endDate && endOfWeek.toISOString().split('T')[0] >= m.startDate && cycles.mesocycles.find(meso => meso.id === m.mesocycleId && meso.macrocycleId === selectedMacroId));
+    
+    if (currentMicro) {
+        const parentMeso = cycles.mesocycles.find(m => m.id === currentMicro.mesocycleId);
+        const colorName = parentMeso.color || 'indigo';
+        const colorValue = MESO_COLORS[colorName];
+        html += `<div class="md:col-span-7 mb-4 p-3 rounded-lg text-sm italic" 
+                      style="background-color:${colorValue}1A; color:${colorValue}; border-left: 4px solid ${colorValue};">
+            <i class="fas fa-bullseye mr-2"></i> <strong>${currentMicro.name} (${parentMeso.name}):</strong> ${parentMeso.focus || 'Sin foco definido.'}
+         </div>`;
+    }
+
+    html += '<div class="grid grid-cols-1 md:grid-cols-7 gap-4">';
+
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(startOfWeek);
+        date.setUTCDate(startOfWeek.getUTCDate() + i);
+        const dateStr = date.toISOString().split('T')[0];
+        
+        const isToday = dateStr === todayStr;
+        const entry = entries.find(e => e.cond.date === dateStr);
+
+        html += `<div class="weekly-view-day ${isToday ? 'border-2 border-indigo-500' : ''} dark:bg-gray-800 flex flex-col">
+            <div class="flex justify-between items-center mb-2">
+                <p class="font-bold dark:text-white">${date.toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })}</p>
+            </div>`;
+        
+        if (entry) {
+            let entryHTML = `<div class="space-y-2 cursor-pointer" onclick="showWorkoutDetailModal('${entry.id}')">`;
+            if (entry.cond.wodText) {
+                entryHTML += `<div class="p-2 bg-indigo-50 dark:bg-indigo-900/50 rounded-lg text-xs">
+                    <p class="font-bold text-indigo-700 dark:text-indigo-300">⚡ ${entry.cond.type}</p>
+                    <p class="text-gray-700 dark:text-gray-400 truncate">${entry.cond.wodText.split('\\n')[0]}</p>
+                    ${entry.cond.result ? `<p class="font-semibold dark:text-white mt-1">→ ${entry.cond.result}</p>` : ''}
+                </div>`;
+            }
+             if (entry.wl.length > 0) {
+                 entryHTML += `<div class="p-2 bg-green-50 dark:bg-green-900/50 rounded-lg text-xs">
+                    <p class="font-bold text-green-700 dark:text-green-300">🏋️ Weightlifting</p>
+                    <p class="text-gray-700 dark:text-gray-400 truncate">${entry.wl.map(w => w.move).join(', ')}</p>
+                </div>`;
+            }
+            entryHTML += `</div>`;
+            html += entryHTML;
+        } else {
+            html += `<div class="text-center flex-grow flex items-center justify-center">
+                <button class="add-session-from-cal text-sm bg-gray-200 dark:bg-gray-700 hover:bg-indigo-200 dark:hover:bg-indigo-700 px-3 py-1 rounded-full transition" data-date="${dateStr}">
+                    <i class="fas fa-plus mr-1"></i> Añadir
+                </button>
+            </div>`;
+        }
+        
+        html += `</div>`;
+    }
+
+    html += '</div>';
+    calBody.innerHTML = html;
+    
+    calBody.querySelectorAll('.add-session-from-cal').forEach(btn => {
+        btn.onclick = () => {
+            document.getElementById('condDate').value = btn.dataset.date;
+            populateMicrocycleSelect();
+            document.getElementById('tabInput').click();
+        }
+    });
+}
+
+document.getElementById('prevCal').onclick = () => {
+    if (currentPlanningView === 'month') {
+        calendarDate.setUTCMonth(calendarDate.getUTCMonth() - 1);
+    } else {
+        calendarDate.setUTCDate(calendarDate.getUTCDate() - 7);
+    }
+    renderCurrentPlanningView();
+};
+document.getElementById('nextCal').onclick = () => {
+    if (currentPlanningView === 'month') {
+        calendarDate.setUTCMonth(calendarDate.getUTCMonth() + 1);
+    } else {
+        calendarDate.setUTCDate(calendarDate.getUTCDate() + 7);
+    }
+    renderCurrentPlanningView();
+};
+
+
+function showWorkoutDetailModal(id) {
+    const entry = entries.find(e => e.id == id);
+    if (!entry) return;
+    
+    const modal = document.getElementById('workoutDetailModal');
+    const content = document.getElementById('workoutDetailContent');
+    
+    const wlHtml = entry.wl.map(w => `
+        <div class="mt-2 bg-green-50 dark:bg-green-900 p-3 rounded-md border border-green-200 dark:border-green-700">
+            <p class="font-bold text-green-800 dark:text-green-300">${w.move}</p>
+            <ul class="list-disc ml-5 text-sm text-gray-700 dark:text-gray-300">
+                ${w.roundsData.map((r, i) => `<li><strong>Ronda ${i + 1}:</strong> ${r.reps} reps con [${r.weights.join(', ')}] kg</li>`).join('')}
+            </ul>
+        </div>
+    `).join('');
+    
+    content.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold dark:text-white">Detalle de la Sesión</h3>
+            <button id="closeWorkoutModalBtn" class="text-gray-500 hover:text-gray-800 dark:hover:text-white text-2xl">&times;</button>
+        </div>
+        <div>
+            <strong class="text-indigo-700 dark:text-indigo-300 text-lg">${formatDate(entry.cond.date)}</strong>
+            <p class="text-sm text-gray-600 dark:text-gray-400">${entry.cond.type || 'N/A'} ${entry.cond.rpe ? `- RPE: ${entry.cond.rpe}` : ''}</p>
+        </div>
+        ${entry.cond.wodText ? `<div class="mt-3 bg-indigo-50 dark:bg-indigo-900 p-3 rounded-md border border-indigo-200 dark:border-indigo-700">
+            <p class="font-semibold text-indigo-800 dark:text-indigo-300">WOD:</p>
+            <p class="text-gray-700 dark:text-gray-300 whitespace-pre-line">${entry.cond.wodText}</p>
+            ${entry.cond.result ? `<p class="mt-2 dark:text-gray-300"><strong>Resultado:</strong> ${entry.cond.result}</p>` : ''}
+        </div>` : ''}
+        ${wlHtml}
+        ${getCycleBreadcrumb(entry.microcycleId)}
+    `;
+
+    modal.classList.remove('hidden');
+    
+    document.getElementById('closeWorkoutModalBtn').onclick = () => modal.classList.add('hidden');
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+}
+
+function populateAnalysisFilter(selectId) {
+    const select = document.getElementById(selectId);
+    select.innerHTML = '';
+    select.innerHTML += `<option value="all">Todos los Entrenamientos</option>`;
+    select.innerHTML += `<option value="daily">Entrenamiento Diario</option>`;
+    cycles.macrocycles.forEach(macro => {
+        select.innerHTML += `<option value="${macro.id}">${macro.name}</option>`;
+    });
+}
+
+function getFilteredEntries(filterValue) {
+    if (!filterValue || filterValue === 'all') {
+        return [...entries];
+    }
+    if (filterValue === 'daily') {
+        return entries.filter(e => !e.microcycleId);
+    }
+    const mesoIds = cycles.mesocycles.filter(m => m.macrocycleId === filterValue).map(m => m.id);
+    const microIds = cycles.microcycles.filter(m => mesoIds.includes(m.mesocycleId)).map(m => m.id);
+    return entries.filter(e => e.microcycleId && microIds.includes(e.microcycleId));
+}
+
+
+function renderProgress() {
+    const filterValue = document.getElementById('progressAnalysisFilter').value;
+    const filteredEntries = getFilteredEntries(filterValue);
+    
+    renderBodyWeightSection();
+    
+    const rpeData = filteredEntries.filter(e => e.cond.rpe).sort((a, b) => new Date(a.cond.date) - new Date(b.cond.date));
+    const rpeLabels = rpeData.map(e => formatDate(e.cond.date));
+    const rpeValues = rpeData.map(e => e.cond.rpe);
+    
+    const moveCounts = {};
+    filteredEntries.forEach(e => {
+        if (!e.wl) return;
+        e.wl.forEach(w => {
+            moveCounts[w.move] = (moveCounts[w.move] || 0) + 1;
+        });
+    });
+    const sortedMoves = Object.entries(moveCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    
+    const weeklyVol = {};
+    filteredEntries.forEach(e => {
+        if (!e.wl) return;
+        const date = new Date(e.cond.date);
+        const week = `${date.getFullYear()}-W${String(date.getWeek()).padStart(2, '0')}`;
+        let vol = 0;
+        e.wl.forEach(w => {
+            w.roundsData.forEach(r => {
+                const avgWeight = r.weights.length > 0 ? r.weights.reduce((a, b) => a + b, 0) / r.weights.length : 0;
+                vol += r.reps * avgWeight;
+            });
+        });
+        weeklyVol[week] = (weeklyVol[week] || 0) + vol;
+    });
+    const sortedWeeks = Object.entries(weeklyVol).sort((a, b) => a[0].localeCompare(b[0]));
+    
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#e5e7eb' : '#374151';
+    const gridColor = isDark ? 'rgba(229, 231, 235, 0.1)' : 'rgba(55, 65, 81, 0.1)';
+    
+    renderChart('chartRPE', {type:'line',data:{labels:rpeLabels,datasets:[{label:'RPE',data:rpeValues,borderColor:'#4f46e5',backgroundColor:'#c7d2fe',tension:0.3,fill:true}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:5,ticks:{stepSize:1,color:textColor},grid:{color:gridColor}},x:{ticks:{color:textColor},grid:{color:gridColor}}},plugins:{legend:{labels:{color:textColor}}}}});
+    renderChart('chartMov', {type:'bar',data:{labels:sortedMoves.map(m=>m[0]),datasets:[{label:'Frecuencia',data:sortedMoves.map(m=>m[1]),backgroundColor:'#4f46e5'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{stepSize:1,color:textColor},grid:{color:gridColor}},x:{ticks:{color:textColor},grid:{color:gridColor}}},plugins:{legend:{labels:{color:textColor}}}}});
+    renderChart('chartWeek', {type:'bar',data:{labels:sortedWeeks.map(w=>w[0]),datasets:[{label:'Volumen (kg)',data:sortedWeeks.map(w=>w[1]),backgroundColor:'#10b981'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{color:textColor},grid:{color:gridColor}},x:{ticks:{color:textColor},grid:{color:gridColor}}},plugins:{legend:{labels:{color:textColor}}}}});
+}
+
+async function renderBodyWeightSection() {
+    renderBodyWeightChart();
+    renderBodyWeightHistory();
+}
+
+function renderBodyWeightChart() {
+    const sortedWeights = [...bodyWeights].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const labels = sortedWeights.map(bw => formatDate(bw.date));
+    const data = sortedWeights.map(bw => bw.weight);
+    const textColor = document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151';
+
+    renderChart('chartBodyWeight', {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Peso Corporal (kg)',
+                data: data,
+                borderColor: '#ef4444',
+                backgroundColor: '#fecaca',
+                tension: 0.1,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: false, ticks: { color: textColor } },
+                x: { ticks: { color: textColor } }
+            },
+            plugins: { legend: { labels: { color: textColor } } }
+        }
+    });
+}
+
+function renderBodyWeightHistory() {
+    const container = document.getElementById('bodyWeightHistory');
+    container.innerHTML = '';
+
+    if (bodyWeights.length === 0) {
+        container.innerHTML = '<p class="text-center text-sm text-gray-500 dark:text-gray-400 p-4">No hay registros de peso.</p>';
+        return;
+    }
+
+    const sorted = [...bodyWeights].sort((a, b) => new Date(b.date) - new Date(a.date));
+    sorted.forEach(bw => {
+        const div = document.createElement('div');
+        div.className = 'flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded-md';
+        div.innerHTML = `
+            <div>
+                <span class="font-semibold dark:text-white">${bw.weight} kg</span>
+                <span class="text-sm text-gray-500 dark:text-gray-400 ml-2">${formatDate(bw.date)}</span>
+            </div>
+            <button class="delete-bw-btn text-red-500 hover:text-red-700" data-id="${bw.id}">
+                <i class="fas fa-trash"></i>
+            </button>
+        `;
+        container.appendChild(div);
+    });
+
+    document.querySelectorAll('.delete-bw-btn').forEach(btn => {
+        btn.onclick = async () => {
+            const id = btn.dataset.id;
+            if (confirm('¿Eliminar este registro de peso de la nube?')) {
+                try {
+                    await db.collection('bodyweights').doc(id).delete();
+                    bodyWeights = bodyWeights.filter(bw => bw.id !== id);
+                    showAlert('Registro de peso eliminado.', 'red');
+                    renderBodyWeightSection();
+                } catch (error) {
+                    showAlert('Error al eliminar el registro.', 'red');
+                }
+            }
+        };
+    });
+}
+
+document.getElementById('saveBwBtn').addEventListener('click', async () => {
+    const dateEl = document.getElementById('bwDate');
+    const weightEl = document.getElementById('bwInput');
+    const date = dateEl.value;
+    const weight = parseFloat(weightEl.value);
+
+    if (!date || isNaN(weight) || weight <= 0) {
+        showAlert('Por favor, introduce una fecha y un peso válidos.', 'red');
+        return;
+    }
+
+    const newBw = {
+        userId: currentUser.uid,
+        date: date,
+        weight: weight
+    };
+    
+    try {
+        const docRef = await db.collection('bodyweights').add(newBw);
+        bodyWeights.unshift({ id: docRef.id, ...newBw });
+        showAlert('✅ Peso guardado en la nube.', 'green');
+        dateEl.value = new Date().toISOString().split('T')[0];
+        weightEl.value = '';
+        renderBodyWeightSection();
+    } catch (error) {
+        showAlert('Error al guardar el peso.', 'red');
+    }
+});
+
+Date.prototype.getWeek = function() {
+    const date = new Date(this.getTime());
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+    const week1 = new Date(date.getFullYear(), 0, 4);
+    return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+};
+
+function renderStats() {
+    const cycleFilter = document.getElementById('statsAnalysisFilter').value;
+    let baseEntries = getFilteredEntries(cycleFilter);
+    
+    const fromDate = document.getElementById('statsFrom').value;
+    const toDate = document.getElementById('statsTo').value;
+    
+    let filteredEntries = baseEntries;
+    if (fromDate) filteredEntries = filteredEntries.filter(e => e.cond.date >= fromDate);
+    if (toDate) filteredEntries = filteredEntries.filter(e => e.cond.date <= toDate);
+    
+    document.getElementById('statTotal').textContent = filteredEntries.length;
+    
+    const rpeEntries = filteredEntries.filter(e => e.cond.rpe);
+    const avgRPE = rpeEntries.reduce((sum, e) => sum + parseInt(e.cond.rpe), 0) / rpeEntries.length || 0;
+    document.getElementById('statAvgRPE').textContent = avgRPE.toFixed(1);
+    
+    let totalVol = 0;
+    const uniqueMoves = new Set();
+    filteredEntries.forEach(e => {
+        if (!e.wl) return;
+        e.wl.forEach(w => {
+            uniqueMoves.add(w.move);
+            w.roundsData.forEach(r => {
+                const avgWeight = r.weights.length > 0 ? r.weights.reduce((a, b) => a + b, 0) / r.weights.length : 0;
+                totalVol += r.reps * avgWeight;
+            });
+        });
+    });
+    
+    document.getElementById('statTotalVol').textContent = Math.round(totalVol) + ' kg';
+    document.getElementById('statUniqueWL').textContent = uniqueMoves.size;
+    
+    const movesContainer = document.getElementById('uniqueMovesList');
+    movesContainer.innerHTML = Array.from(uniqueMoves).sort().map(move => `<span class="unique-move-tag">${move}</span>`).join('');
+    
+    document.getElementById('toggleMovesBtn').onclick = () => {
+        movesContainer.classList.toggle('hidden');
+        document.getElementById('toggleMovesBtn').textContent = movesContainer.classList.contains('hidden') ? 'Mostrar lista' : 'Ocultar lista';
+    };
+    
+    const moveVol = {};
+    filteredEntries.forEach(e => {
+        if (!e.wl) return;
+        e.wl.forEach(w => {
+            let vol = 0;
+            w.roundsData.forEach(r => {
+                const avgWeight = r.weights.length > 0 ? r.weights.reduce((a, b) => a + b, 0) / r.weights.length : 0;
+                vol += r.reps * avgWeight;
+            });
+            moveVol[w.move] = (moveVol[w.move] || 0) + vol;
+        });
+    });
+    const topMoves = Object.entries(moveVol).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#e5e7eb' : '#374151';
+    
+    renderChart('chartStatTopMov',{type:'doughnut',data:{labels:topMoves.map(m=>m[0]),datasets:[{data:topMoves.map(m=>m[1]),backgroundColor:['#4f46e5','#6366f1','#818cf8']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:textColor}}}}});
+    
+    let wodCount = 0, wlCount = 0;
+    filteredEntries.forEach(e => { if(e.cond.wodText) wodCount++; if(e.wl && e.wl.length > 0) wlCount++; });
+    
+    renderChart('chartStatType',{type:'pie',data:{labels:['WODs','Fuerza'],datasets:[{data:[wodCount,wlCount],backgroundColor:['#4f46e5','#10b981']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:textColor}}}}});
+    renderComparativeStats('week');
+}
+
+function getStatsForPeriod(startDate, endDate) {
+    const cycleFilter = document.getElementById('statsAnalysisFilter').value;
+    const baseEntries = getFilteredEntries(cycleFilter);
+
+    const periodEntries = baseEntries.filter(e => e.cond.date >= startDate && e.cond.date <= endDate);
+    
+    const stats = {
+        sessionCount: periodEntries.length,
+        totalVolume: 0,
+        totalWodReps: 0,
+        avgRpe: 0,
+        avgMainLoad: 0
+    };
+
+    let rpeCount = 0, mainLoadCount = 0;
+
+    periodEntries.forEach(e => {
+        if (e.wl) {
+            e.wl.forEach(w => {
+                w.roundsData.forEach(r => {
+                    const avgWeight = r.weights.length > 0 ? r.weights.reduce((a, b) => a + b, 0) / r.weights.length : 0;
+                    stats.totalVolume += r.reps * avgWeight;
+                });
+            });
+        }
+        if (e.cond.totalReps) stats.totalWodReps += e.cond.totalReps;
+        if (e.cond.rpe) {
+            stats.avgRpe += parseInt(e.cond.rpe);
+            rpeCount++;
+        }
+        if (e.cond.mainLoad) {
+            stats.avgMainLoad += e.cond.mainLoad;
+            mainLoadCount++;
+        }
+    });
+    
+    if (rpeCount > 0) stats.avgRpe /= rpeCount;
+    if (mainLoadCount > 0) stats.avgMainLoad /= mainLoadCount;
+
+    return stats;
+}
+
+function calculatePercentageChange(current, previous) {
+    if (current === 0 && previous === 0) {
+        return { text: 'Sin datos', class: 'text-gray-500' };
+    }
+    if (previous === 0) {
+        return current > 0 ? { text: 'Nuevo', class: 'positive-change' } : { text: '-', class: '' };
+    }
+    const change = ((current - previous) / previous) * 100;
+    if (Math.abs(change) < 0.1) return { text: '0%', class: '' };
+    
+    const sign = change > 0 ? '+' : '';
+    const icon = change > 0 ? '🔼' : '🔽';
+    const className = change > 0 ? 'positive-change' : 'negative-change';
+    
+    return {
+        text: `${sign}${change.toFixed(0)}% ${icon}`,
+        class: className
+    };
+}
+
+function renderComparativeStats(periodType) {
+    const now = new Date();
+    let currentStartDate, currentEndDate, prevStartDate, prevEndDate;
+
+    if (periodType === 'week') {
+        const dayOfWeek = (now.getDay() + 6) % 7;
+        currentStartDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+        currentEndDate = new Date(currentStartDate);
+        currentEndDate.setDate(currentStartDate.getDate() + 6);
+
+        prevStartDate = new Date(currentStartDate);
+        prevStartDate.setDate(currentStartDate.getDate() - 7);
+        prevEndDate = new Date(currentEndDate);
+        prevEndDate.setDate(currentEndDate.getDate() - 7);
+    } else { // month
+        currentStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        currentEndDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        
+        prevStartDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        prevEndDate = new Date(now.getFullYear(), now.getMonth(), 0);
+    }
+
+    const toISODate = (date) => date.toISOString().split('T')[0];
+
+    const currentStats = getStatsForPeriod(toISODate(currentStartDate), toISODate(currentEndDate));
+    const prevStats = getStatsForPeriod(toISODate(prevStartDate), toISODate(prevEndDate));
+
+    const metrics = [
+        { title: 'Nº Sesiones', current: currentStats.sessionCount, previous: prevStats.sessionCount, format: val => val },
+        { title: 'Volumen Total', current: currentStats.totalVolume, previous: prevStats.totalVolume, format: val => `${Math.round(val).toLocaleString('es-ES')} kg` },
+        { title: 'Reps de WODs', current: currentStats.totalWodReps, previous: prevStats.totalWodReps, format: val => val.toLocaleString('es-ES') },
+        { title: 'RPE Promedio', current: currentStats.avgRpe, previous: prevStats.avgRpe, format: val => val > 0 ? val.toFixed(1) : 'N/A' },
+        { title: 'Carga Promedio', current: currentStats.avgMainLoad, previous: prevStats.avgMainLoad, format: val => val > 0 ? `${val.toFixed(1)} kg` : 'N/A' }
+    ];
+    
+    const container = document.getElementById('comparativeStatsContainer');
+    container.innerHTML = '';
+
+    metrics.forEach(metric => {
+        const change = calculatePercentageChange(metric.current, metric.previous);
+        container.innerHTML += `
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border dark:border-gray-600 text-center flex flex-col justify-between">
+                <p class="text-sm font-semibold text-gray-600 dark:text-gray-400">${metric.title}</p>
+                <p class="text-2xl font-bold dark:text-white my-2">${metric.format(metric.current)}</p>
+                <p class="comparison-change ${change.class}" title="Periodo anterior: ${metric.format(metric.previous)}">${change.text}</p>
+            </div>
+        `;
+    });
+
+    document.getElementById('btnCompareWeek').classList.toggle('active', periodType === 'week');
+    document.getElementById('btnCompareMonth').classList.toggle('active', periodType === 'month');
+}
+
+
+document.getElementById('exportStats').onclick = () => {
+    const cycleFilter = document.getElementById('statsAnalysisFilter').value;
+    let baseEntries = getFilteredEntries(cycleFilter);
+    const fromDate = document.getElementById('statsFrom').value;
+    const toDate = document.getElementById('statsTo').value;
+    let filteredEntries = baseEntries.filter(e => (!fromDate || e.cond.date >= fromDate) && (!toDate || e.cond.date <= toDate));
+    
+    const data = filteredEntries.map(entry => ({
+        fecha: entry.cond.date,
+        tipo: entry.cond.type || '',
+        wod: entry.cond.wodText || '',
+        resultado: entry.cond.result || '',
+        rpe: entry.cond.rpe || '',
+        movimientos: entry.wl.map(w => w.move).join(', '),
+        volumen_total: entry.wl.reduce((total, w) => total + w.roundsData.reduce((sum, r) => sum + (r.reps * (r.weights.length > 0 ? r.weights.reduce((a, b) => a + b, 0) / r.weights.length : 0)), 0), 0)
+    }));
+    
+    const headers = ['Fecha', 'Tipo', 'WOD', 'Resultado', 'RPE', 'Movimientos', 'Volumen Total (kg)'];
+    const csvRows = [headers.join(','), ...data.map(row => [row.fecha, `"${row.tipo}"`, `"${row.wod.replace(/"/g, '""')}"`, `"${row.resultado}"`, row.rpe, `"${row.movimientos}"`, Math.round(row.volumen_total)].join(','))];
+    
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    link.setAttribute('download', `estadisticas_${fromDate || 'inicio'}_${toDate || 'fin'}.csv`);
+    link.click();
+};
+document.getElementById('applyStats').addEventListener('click', renderStats);
+
+function calculate1RM(weight, reps) { return weight * (1 + reps / 30); }
+function calculatePercentageRM(rm, percentage) { return rm * (percentage / 100); }
+function renderRM() {
+    const rmContainer = document.getElementById('rmContainer');
+    rmContainer.innerHTML = '';
+    const rmData = {};
+    if (!rmCache) rmCache = {};
+
+    entries.forEach(e => {
+        if (!e.wl) return;
+        e.wl.forEach(w => {
+            if (!rmData[w.move]) rmData[w.move] = [];
+            w.roundsData.forEach(r => {
+                if (r.weights.length > 0 && r.reps > 0) {
+                    const maxWeight = Math.max(...r.weights);
+                    rmData[w.move].push({ date: e.cond.date, weight: maxWeight, reps: r.reps, rm: calculate1RM(maxWeight, r.reps) });
+                }
+            });
+        });
+    });
+    
+    const bestRM = {};
+    Object.keys(rmData).forEach((move) => {
+        if (rmData[move].length > 0) {
+            bestRM[move] = { 
+                maxWeight: Math.max(...rmData[move].map(r => r.weight)), 
+                maxRM: Math.max(...rmData[move].map(r => r.rm)), 
+                records: rmData[move].sort((a, b) => new Date(a.date) - new Date(b.date)) 
+            };
+            rmCache[move] = bestRM[move].maxRM;
+        }
+    });
+    
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#e5e7eb' : '#374151';
+    const gridColor = isDark ? 'rgba(229, 231, 235, 0.1)' : 'rgba(55, 65, 81, 0.1)';
+    
+    Object.entries(bestRM).forEach(([move, data]) => {
+        if (data.records.length < 1) return;
+        const card = document.createElement('div');
+        card.className = 'bg-white dark:bg-gray-700 p-4 rounded-lg shadow border dark:border-gray-600';
+        const rm85 = calculatePercentageRM(data.maxRM, 85), rm90 = calculatePercentageRM(data.maxRM, 90), rm95 = calculatePercentageRM(data.maxRM, 95);
+        card.innerHTML = `<h3 class="font-bold text-lg dark:text-white">${move}</h3><div class="flex justify-between items-center mb-2"><p class="text-sm text-gray-600 dark:text-gray-400">1RM Estimado: <strong class="text-indigo-700 dark:text-indigo-400">${Math.round(data.maxRM)} kg</strong></p></div><div class="rm-chart-container"><canvas id="rm-chart-${move.replace(/\s+/g, '-')}"></canvas></div><table class="rm-table"><thead><tr><th>% RM</th><th>Peso (kg)</th><th>Reps estimadas</th></tr></thead><tbody><tr><td>85%</td><td>${Math.round(rm85)}</td><td>5-8</td></tr><tr><td>90%</td><td>${Math.round(rm90)}</td><td>3-5</td></tr><tr><td>95%</td><td>${Math.round(rm95)}</td><td>1-3</td></tr></tbody></table>`;
+        rmContainer.appendChild(card);
+        renderChart(`rm-chart-${move.replace(/\s+/g, '-')}`, { type: 'line', data: { labels: data.records.map(r => formatDate(r.date)), datasets: [{ label: 'Peso (kg)', data: data.records.map(r => r.weight), borderColor: '#10b981', tension: 0.3, fill: false }, { label: '1RM Estimado (kg)', data: data.records.map(r => r.rm), borderColor: '#4f46e5', tension: 0.3, fill: false }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: false, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { color: gridColor } } }, plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } } } } });
+    });
+
+    if (Object.keys(bestRM).length === 0) {
+        rmContainer.innerHTML = '<div class="col-span-1 sm:col-span-2 text-center py-8 text-gray-500 dark:text-gray-400">No hay suficientes datos para calcular RM. Registra algunos levantamientos primero.</div>';
+    }
+}
+
+function parseWodResult(result) {
+    if (!result || typeof result !== 'string') return { value: -Infinity, type: 'score' };
+    
+    result = result.trim();
+    
+    if (result.includes(':')) {
+        const parts = result.split(':').map(Number);
+        let seconds = 0;
+        if (parts.length === 2) { 
+            seconds = parts[0] * 60 + parts[1];
+        } else if (parts.length === 3) { 
+            seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        }
+        return { value: seconds, type: 'time' };
+    }
+    
+    if (result.includes('+')) {
+        const parts = result.split('+').map(Number);
+        if (parts.length === 2) {
+            return { value: parts[0] * 1000 + parts[1], type: 'score' };
+        }
+    }
+    
+    const num = parseFloat(result);
+    if (!isNaN(num)) {
+        return { value: num, type: 'score' };
+    }
+    
+    return { value: -Infinity, type: 'score' };
+}
+
+function compareWodResults(resA, resB) {
+    const parsedA = parseWodResult(resA);
+    const parsedB = parseWodResult(resB);
+
+    if (parsedA.type === 'time' && parsedB.type === 'time') {
+        return parsedA.value < parsedB.value; 
+    }
+    
+    if (parsedA.type === 'score' && parsedB.type === 'score') {
+        return parsedA.value > parsedB.value; 
+    }
+
+    return false;
+}
+
+function renderPRs() {
+    const liftsContainer = document.getElementById('prLiftsContainer');
+    const wodsContainer = document.getElementById('prWODsContainer');
+    liftsContainer.innerHTML = '';
+    wodsContainer.innerHTML = '';
+
+    const liftPRs = {}; 
+
+    entries.forEach(entry => {
+        if (!entry.wl) return;
+        entry.wl.forEach(lift => {
+            lift.roundsData.forEach(round => {
+                if (round.reps > 0 && round.weights.length > 0) {
+                    const maxWeight = Math.max(...round.weights);
+                    const estimatedRM = calculate1RM(maxWeight, round.reps);
+
+                    if (!liftPRs[lift.move] || estimatedRM > liftPRs[lift.move].rm) {
+                        liftPRs[lift.move] = {
+                            rm: estimatedRM,
+                            weight: maxWeight,
+                            reps: round.reps,
+                            date: entry.cond.date,
+                            id: entry.id
+                        };
+                    }
+                }
+            });
+        });
+    });
+    
+    const sortedLiftPRs = Object.entries(liftPRs).sort((a,b) => a[0].localeCompare(b[0]));
+
+    if (sortedLiftPRs.length > 0) {
+        sortedLiftPRs.forEach(([move, pr]) => {
+            liftsContainer.innerHTML += `
+                <div class="pr-card">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-lg text-indigo-700 dark:text-indigo-400">${move}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">${formatDate(pr.date)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-bold dark:text-white">${Math.round(pr.rm)}<span class="text-base font-normal text-gray-400"> kg</span></p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300">Est. 1RM</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t dark:border-gray-600 text-center">
+                        <p class="text-sm dark:text-white">Logrado con: <strong class="text-green-600 dark:text-green-400">${pr.reps} reps @ ${pr.weight} kg</strong></p>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        liftsContainer.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400">No hay levantamientos registrados.</p>';
+    }
+
+    const wodPRs = {}; 
+    BENCHMARK_WODS.forEach(benchmark => {
+        const regex = new RegExp(`\\b${benchmark}\\b`, 'i');
+        const relevantEntries = entries.filter(e => e.cond.wodText && regex.test(e.cond.wodText) && e.cond.result);
+
+        if (relevantEntries.length > 0) {
+            let bestEntry = relevantEntries[0];
+            for (let i = 1; i < relevantEntries.length; i++) {
+                if (compareWodResults(relevantEntries[i].cond.result, bestEntry.cond.result)) {
+                    bestEntry = relevantEntries[i];
+                }
+            }
+            wodPRs[benchmark] = {
+                result: bestEntry.cond.result,
+                date: bestEntry.cond.date,
+                id: bestEntry.id
+            };
+        }
+    });
+
+    const sortedWodPRs = Object.entries(wodPRs).sort((a,b) => a[0].localeCompare(b[0]));
+
+    if (sortedWodPRs.length > 0) {
+        sortedWodPRs.forEach(([wod, pr]) => {
+             wodsContainer.innerHTML += `
+                <div class="pr-card">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-lg text-yellow-600 dark:text-yellow-400">${wod}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">${formatDate(pr.date)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-bold dark:text-white">${pr.result}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300">Mejor Resultado</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        wodsContainer.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400">No se encontraron récords de WODs de referencia.</p>';
+    }
+}
+
+
+let filteredWODs = [];
+function renderWODAnalysis() {
+    document.getElementById('wodFrom').value = '';
+    document.getElementById('wodTo').value = '';
+    
+    document.getElementById('tabPairs').onclick = (e) => { e.preventDefault(); document.getElementById('tabPairs').classList.add('active'); document.getElementById('tabTriples').classList.remove('active'); renderCombinations(2); };
+    document.getElementById('tabTriples').onclick = (e) => { e.preventDefault(); document.getElementById('tabTriples').classList.add('active'); document.getElementById('tabPairs').classList.remove('active'); renderCombinations(3); };
+    document.getElementById('prevPage').onclick = () => { if (currentPage > 1) { currentPage--; renderWODExamples(); } };
+    document.getElementById('nextPage').onclick = () => { const totalPages = Math.ceil(filteredWODs.length / itemsPerPage); if (currentPage < totalPages) { currentPage++; renderWODExamples(); } };
+    document.getElementById('applyWODFilter').onclick = applyWODFilters;
+    document.getElementById('exportData').onclick = exportWODData;
+    document.getElementById('movementAnalysisSelect').onchange = runSpecificMovementAnalysis;
+    
+    applyWODFilters();
+}
+function applyWODFilters() {
+    const fromDate = document.getElementById('wodFrom').value;
+    const toDate = document.getElementById('wodTo').value;
+    const spinner = document.getElementById('filterSpinner');
+    const filterText = document.getElementById('filterText');
+    spinner.classList.remove('hidden');
+    filterText.textContent = 'Procesando...';
+    
+    setTimeout(() => {
+        filteredWODs = entries.filter(e => e.cond.wodText);
+        if (fromDate) filteredWODs = filteredWODs.filter(e => e.cond.date >= fromDate);
+        if (toDate) filteredWODs = filteredWODs.filter(e => e.cond.date <= toDate);
+        filteredWODs.sort((a, b) => new Date(b.cond.date) - new Date(a.cond.date));
+        
+        updateWODStats();
+        renderWODCharts();
+        renderCombinations(2);
+        currentPage = 1;
+        renderWODExamples();
+        populateMovementAnalysisSelect();
+
+        spinner.classList.add('hidden');
+        filterText.textContent = 'Aplicar';
+    }, 100);
+}
+function updateWODStats() {
+    const fromDate = document.getElementById('wodFrom').value;
+    const toDate = document.getElementById('wodTo').value;
+    const allMovements = [];
+    filteredWODs.forEach(wod => { allMovements.push(...extractMovementsFromWOD(wod.cond.wodText)); });
+    document.getElementById('statWODs').textContent = filteredWODs.length;
+    document.getElementById('statMovements').textContent = [...new Set(allMovements.map(m => m.name))].length;
+    document.getElementById('statCategories').textContent = [...new Set(allMovements.map(m => m.category))].length;
+    document.getElementById('statFrequency').textContent = allMovements.length;
+    let filterText = `Mostrando ${filteredWODs.length} WODs`;
+    if(fromDate && toDate) filterText += ` entre ${formatDate(fromDate)} y ${formatDate(toDate)}`;
+    else if(fromDate) filterText += ` desde ${formatDate(fromDate)}`;
+    else if(toDate) filterText += ` hasta ${formatDate(toDate)}`;
+    document.getElementById('wodFilterInfo').textContent = filterText;
+}
+function extractMovementsFromWOD(wodText) {
+    if (!wodText) return [];
+    const foundMovements = [];
+    WOD_MOVEMENTS.forEach(mov => {
+        const regex = new RegExp(`\\b${mov.name}\\b`, 'gi');
+        if (wodText.match(regex)) foundMovements.push({ name: mov.name, category: mov.category });
+    });
+    return foundMovements;
+}
+
+function renderWODCharts() {
+    const textColor = document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151';
+    
+    const allMovements = [], moveCounts = {};
+    filteredWODs.forEach(wod => { allMovements.push(...extractMovementsFromWOD(wod.cond.wodText)); });
+    allMovements.forEach(m => { moveCounts[m.name] = (moveCounts[m.name] || 0) + 1; });
+    const topMoves = Object.entries(moveCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    renderChart('chartTopWODMov', { type: 'bar', data: { labels: topMoves.map(m => m[0]), datasets: [{ label: 'Frecuencia', data: topMoves.map(m => m[1]), backgroundColor: '#4f46e5' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor } }, x: { ticks: { color: textColor } } }, plugins: { legend: { labels: { color: textColor } } } } });
+    
+    const catCounts = {};
+    allMovements.forEach(m => { catCounts[m.category] = (catCounts[m.category] || 0) + 1; });
+    renderChart('chartCategoryDist', { type: 'doughnut', data: { labels: Object.keys(catCounts), datasets: [{ data: Object.values(catCounts), backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor } } } } });
+
+    const stimulusCounts = {};
+    filteredWODs.forEach(wod => {
+        if (wod.cond.stimulus && wod.cond.stimulus.length > 0) {
+            wod.cond.stimulus.forEach(tag => {
+                stimulusCounts[tag] = (stimulusCounts[tag] || 0) + 1;
+            });
+        }
+    });
+    renderChart('chartStimulusDist', { type: 'doughnut', data: { labels: Object.keys(stimulusCounts), datasets: [{ data: Object.values(stimulusCounts), backgroundColor: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor } } } } });
+
+    const weeklyLoads = {};
+    filteredWODs.forEach(wod => {
+        if (wod.cond.mainLoad) {
+            const date = new Date(wod.cond.date);
+            const week = `${date.getFullYear()}-W${String(date.getWeek()).padStart(2, '0')}`;
+            if (!weeklyLoads[week]) weeklyLoads[week] = { total: 0, count: 0 };
+            weeklyLoads[week].total += wod.cond.mainLoad;
+            weeklyLoads[week].count++;
+        }
+    });
+    const sortedWeeks = Object.keys(weeklyLoads).sort();
+    const weekLabels = sortedWeeks;
+    const avgLoads = sortedWeeks.map(week => weeklyLoads[week].total / weeklyLoads[week].count);
+    renderChart('chartLoadTrend', { type: 'line', data: { labels: weekLabels, datasets: [{ label: 'Carga Promedio (kg)', data: avgLoads, borderColor: '#10b981', tension: 0.3, fill: false }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: false, ticks: { color: textColor } }, x: { ticks: { color: textColor } } }, plugins: { legend: { labels: { color: textColor } } } } });
+}
+
+function renderCombinations(size) {
+    const container = document.getElementById('combinationsContainer');
+    container.innerHTML = '';
+    const combinations = {};
+    filteredWODs.forEach(wod => {
+        const movements = [...new Set(extractMovementsFromWOD(wod.cond.wodText).map(m => m.name))];
+        if (movements.length >= size) {
+            for (let i = 0; i <= movements.length - size; i++) {
+                const combo = movements.slice(i, i + size).sort().join(' + ');
+                combinations[combo] = (combinations[combo] || 0) + 1;
+            }
+        }
+    });
+    const topCombos = Object.entries(combinations).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    if (topCombos.length === 0) {
+        container.innerHTML = '<div class="col-span-2 text-center py-4 text-gray-500 dark:text-gray-400">No se encontraron combinaciones</div>';
+        return;
+    }
+    topCombos.forEach(([combo, count]) => {
+        const div = document.createElement('div');
+        div.className = 'bg-white dark:bg-gray-700 p-3 rounded border dark:border-gray-600 shadow-sm';
+        div.innerHTML = `<div class="flex justify-between items-center"><span class="font-medium dark:text-white">${combo}</span><span class="bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-300 text-xs px-2 py-1 rounded-full">${count} veces</span></div>`;
+        container.appendChild(div);
+    });
+}
+function renderWODExamples() {
+    const container = document.getElementById('wodExamples');
+    container.innerHTML = '';
+    const startIdx = (currentPage - 1) * itemsPerPage;
+    const paginatedWODs = filteredWODs.slice(startIdx, startIdx + itemsPerPage);
+    if (paginatedWODs.length === 0) {
+        container.innerHTML = '<div class="text-center py-8 text-gray-500 dark:text-gray-400">No hay WODs que coincidan con los filtros</div>';
+        document.getElementById('wodPagination').classList.add('hidden');
+        return;
+    }
+    document.getElementById('wodPagination').classList.remove('hidden');
+    paginatedWODs.forEach(wod => {
+        const movements = extractMovementsFromWOD(wod.cond.wodText);
+        const div = document.createElement('div');
+        div.className = 'wod-example bg-gray-50 dark:bg-gray-700 p-4 rounded-lg';
+        div.innerHTML = `
+            <div class="flex justify-between items-start">
+                <div><strong class="text-indigo-700 dark:text-indigo-400">${formatDate(wod.cond.date)}</strong><p class="text-sm text-gray-600 dark:text-gray-400">${wod.cond.type||"N/A"}</p></div>
+                ${wod.cond.result ? `<span class="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-300 text-xs px-2 py-1 rounded-full">${wod.cond.result}</span>` : ""}
+            </div>
+            <div class="mt-2"><p class="whitespace-pre-line font-medium dark:text-white">${wod.cond.wodText}</p></div>
+            ${movements.length > 0 ? `<div class="mt-3 flex flex-wrap gap-1">${movements.map(m => `<span class="category-badge" style="background-color: ${getCategoryColor(m.category)}20; color: ${getCategoryColor(m.category)};">${m.name} <span class="text-xs opacity-70">(${m.category})</span></span>`).join('')}</div>` : ''}
+        `;
+        container.appendChild(div);
+    });
+    const totalPages = Math.ceil(filteredWODs.length / itemsPerPage);
+    document.getElementById('pageInfo').textContent = `${currentPage}/${totalPages}`;
+    document.getElementById('prevPage').disabled = currentPage <= 1;
+    document.getElementById('nextPage').disabled = currentPage >= totalPages;
+}
+function getCategoryColor(category) {
+    return { 'Gymnastics': '#4f46e5', 'Weightlifting': '#10b981', 'Cardio': '#f59e0b', 'Bodyweight': '#ef4444' }[category] || '#8b5cf6';
+}
+function exportWODData() {
+    const data = filteredWODs.map(wod => {
+        const movements = extractMovementsFromWOD(wod.cond.wodText);
+        return { date: wod.cond.date, type: wod.cond.type, wod: wod.cond.wodText, result: wod.cond.result, movements: movements.map(m => m.name), categories: [...new Set(movements.map(m => m.category))] };
+    });
+    const headers = ['Fecha', 'Tipo', 'WOD', 'Resultado', 'Movimientos', 'Categorías'];
+    const csvRows = [headers.join(','), ...data.map(row => [row.date, `"${row.type||''}"`, `"${row.wod.replace(/"/g, '""')}"`, `"${row.result||''}"`, `"${row.movements.join(', ')}"`, `"${row.categories.join(', ')}"`].join(','))];
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    link.download = `wod_analysis_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+}
+
+function populateMovementAnalysisSelect() {
+    const select = document.getElementById('movementAnalysisSelect');
+    select.innerHTML = '<option value="">-- Seleccionar --</option>';
+
+    const allMovementsInWODs = new Set();
+    filteredWODs.forEach(wod => {
+        extractMovementsFromWOD(wod.cond.wodText).forEach(mov => {
+            allMovementsInWODs.add(mov.name);
+        });
+    });
+
+    [...allMovementsInWODs].sort().forEach(movName => {
+        select.innerHTML += `<option value="${movName}">${movName}</option>`;
+    });
+
+    document.getElementById('specificMovementAnalysisContainer').classList.add('hidden');
+}
+
+function runSpecificMovementAnalysis() {
+    const selectedMovement = document.getElementById('movementAnalysisSelect').value;
+    const container = document.getElementById('specificMovementAnalysisContainer');
+
+    if (!selectedMovement) {
+        container.classList.add('hidden');
+        return;
+    }
+    
+    container.classList.remove('hidden');
+
+    const wodsWithMovement = filteredWODs.filter(wod => 
+        extractMovementsFromWOD(wod.cond.wodText).some(mov => mov.name === selectedMovement)
+    );
+
+    const rpeWods = wodsWithMovement.filter(w => w.cond.rpe);
+    let avgRpe = '--';
+    if (rpeWods.length > 0) {
+        const totalRpe = rpeWods.reduce((sum, w) => sum + parseInt(w.cond.rpe), 0);
+        avgRpe = (totalRpe / rpeWods.length).toFixed(1);
+    }
+    document.getElementById('rpeAnalysisResult').textContent = avgRpe;
+
+    document.getElementById('volumeAnalysisTitle').textContent = `Volumen del WOD (Reps Totales) con ${selectedMovement}`;
+    const weeklyVolume = {};
+    wodsWithMovement.forEach(wod => {
+        if (wod.cond.totalReps) {
+            const date = new Date(wod.cond.date);
+            const week = `${date.getFullYear()}-W${String(date.getWeek()).padStart(2, '0')}`;
+            if (!weeklyVolume[week]) weeklyVolume[week] = 0;
+            weeklyVolume[week] += wod.cond.totalReps;
+        }
+    });
+
+    const sortedWeeks = Object.keys(weeklyVolume).sort();
+    const volumeData = sortedWeeks.map(week => weeklyVolume[week]);
+    const textColor = document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#374151';
+
+    renderChart('chartVolumeAnalysis', { type: 'line', data: { labels: sortedWeeks, datasets: [{ label: 'Reps Totales', data: volumeData, borderColor: '#4f46e5', tension: 0.3, fill: false }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: false, ticks: { color: textColor } }, x: { ticks: { color: textColor } } }, plugins: { legend: { labels: { color: textColor } } } } });
+}
+
+
+function renderChart(id, config) {
+    if (chartInstances[id]) chartInstances[id].destroy();
+    chartInstances[id] = new Chart(document.getElementById(id).getContext('2d'), config);
+}
+
+// --- INICIALIZACIÓN DE LA APP ---
+document.addEventListener('DOMContentLoaded', () => {
+    // La lógica se inicia con onAuthStateChanged
+    if (localStorage.getItem('darkMode') === 'true' || (window.matchMedia('(prefers-color-scheme: dark)').matches && !localStorage.getItem('darkMode'))) {
+        document.documentElement.classList.add('dark');
+    }
+    updateDarkModeIcon();
+});
+
+// Llamada inicial a la lógica principal
+loadCondTypes();
+document.getElementById('condDate').value = new Date().toISOString().split('T')[0];
+document.getElementById('bwDate').value = new Date().toISOString().split('T')[0];
+    
+document.getElementById('progressAnalysisFilter').addEventListener('change', renderProgress);
+document.getElementById('statsAnalysisFilter').addEventListener('change', renderStats);
+document.getElementById('btnCompareWeek').onclick = () => renderComparativeStats('week');
+document.getElementById('btnCompareMonth').onclick = () => renderComparativeStats('month');
+    
+// Carga inicial de datos
+Promise.all([
+    loadEntriesFromFirestore(),
+    loadCyclesFromFirestore(),
+    loadBodyWeightsFromFirestore()
+]).then(() => {
+    console.log("Todos los datos han sido cargados desde Firestore.");
+    document.getElementById('tabPlanning').click();
+}).catch(error => {
+    console.error("Error cargando datos iniciales:", error);
+    showAlert("Error fatal al cargar los datos de la nube.", "red");
+});
+
+} // --- FIN DE LA FUNCIÓN initializeAppLogic ---
+</script>
+</body>
+</html>
